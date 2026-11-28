@@ -490,7 +490,7 @@ FocusScope
             }
             RowLayout {
                 width: parent.width
-                Button {
+                ToolButton {
                     objectName: "filesUp"
                     text: qsTr("Up")
                     icon.source: Theme.touchScreenUi ? "qrc:/images/up.svg" : ""

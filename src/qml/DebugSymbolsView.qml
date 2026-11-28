@@ -55,13 +55,13 @@ FocusScope {
         anchors.fill: parent
         RowLayout {
             Layout.fillWidth: true
-            Button {
+            DialogButton {
                 id: importButton
                 objectName: "importSymbols"
                 text: qsTr("Import…")
                 onClicked: { chooser.returnFocus = importButton; chooser.open(); }
             }
-            Button {
+            DialogButton {
                 objectName: "clearSymbols"
                 text: qsTr("Clear")
                 onClicked: ZxEmulator.symbols.clear()

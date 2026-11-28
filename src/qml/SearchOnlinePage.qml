@@ -179,11 +179,10 @@ Sheet {
                 KeyNavigation.down: results
                 KeyNavigation.up: source
             }
-            Button {
+            DialogButton {
                 id: search
                 text: qsTr("Search")
                 onClicked: page.performSearch()
-                Keys.onReturnPressed: page.performSearch()
                 KeyNavigation.left: query
                 KeyNavigation.down: results
                 KeyNavigation.up: source
@@ -313,7 +312,7 @@ Sheet {
                 color: Theme.textMuted
             }
         }
-        Button {
+        DialogButton {
             visible: page.catalogue.hasMore
             enabled: !page.catalogue.searching
             text: qsTr("Load more")

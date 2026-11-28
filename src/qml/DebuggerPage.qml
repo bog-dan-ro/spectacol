@@ -262,14 +262,11 @@ FocusScope {
                     Repeater {
                         id: buttons
                         model: page.actions
-                        delegate: Button {
+                        delegate: DialogButton {
                             required property var modelData
                             text: Theme.keyboardHints && !page.compact ? qsTr("%1 (%2)").arg(modelData.text).arg(modelData.key) : modelData.text
                             enabled: modelData.enabled
-                            implicitHeight: Theme.touchTarget
                             onClicked: modelData.run()
-                            Keys.onReturnPressed: modelData.run()
-                            Keys.onEnterPressed: modelData.run()
                         }
                     }
                 }
@@ -313,10 +310,9 @@ FocusScope {
                         inputMethodHints: Qt.ImhPreferUppercase | Qt.ImhNoPredictiveText
                         onAccepted: page.go(sideAddress, true)
                     }
-                    Button {
+                    DialogButton {
                         text: qsTr("Go")
                         enabled: ZxEmulator.debuggerReady
-                        implicitHeight: Theme.touchTarget
                         onClicked: page.go(sideAddress, true)
                     }
                 }
@@ -354,10 +350,9 @@ FocusScope {
                         inputMethodHints: Qt.ImhPreferUppercase | Qt.ImhNoPredictiveText
                         onAccepted: page.go(goAddress, false)
                     }
-                    Button {
+                    DialogButton {
                         text: qsTr("Go")
                         enabled: ZxEmulator.debuggerReady
-                        implicitHeight: Theme.touchTarget
                         onClicked: page.go(goAddress, false)
                     }
                 }

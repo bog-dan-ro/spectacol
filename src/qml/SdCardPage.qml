@@ -217,26 +217,22 @@ Sheet {
         Flow {
             Layout.fillWidth: true
             spacing: Theme.sp(2)
-            Button {
+            DialogButton {
                 text: qsTr("New folder")
                 enabled: page.writable
-                flat: true
                 onClicked: folderDialog.open()
             }
-            Button {
+            DialogButton {
                 text: qsTr("Other image")
-                flat: true
                 onClicked: pageLoader.setSource("FilePickerPage.qml",{purpose:"sdImage"})
             }
-            Button {
+            DialogButton {
                 text: qsTr("Update downloaded image")
-                flat: true
                 onClicked: updateDialog.open()
             }
-            Button {
+            DialogButton {
                 text: qsTr("Downloaded image")
                 visible: page.card.customImage
-                flat: true
                 onClicked: page.card.useImage("")
             }
         }

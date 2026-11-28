@@ -38,13 +38,13 @@ FocusScope {
     ColumnLayout {
         anchors.fill: parent
         RowLayout {
-            Button {
+            DialogButton {
                 id: addButton
                 objectName: "breakpointAdd"
                 text: qsTr("Add breakpoint")
                 onClicked: addDialog.open()
             }
-            Button {
+            DialogButton {
                 text: qsTr("Remove all")
                 enabled: view.count > 0
                 onClicked: ZxEmulator.debuggerCommand("delete")
@@ -109,7 +109,7 @@ FocusScope {
                         color: Theme.text
                         font.family: "monospace"
                     }
-                    Button {
+                    DialogButton {
                         text: qsTr("Remove")
                         onClicked: ZxEmulator.debuggerCommand("delete " + row.breakpointId)
                     }

@@ -19,7 +19,6 @@
 
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls
 import QtGamepadLegacy
 import Spectacol
 
@@ -33,7 +32,7 @@ FancyBaseList {
     Keys.onEscapePressed: pageLoader.source = ""
     Keys.onReturnPressed: pageLoader.source = ""
 
-    footer: Button {
+    footer: DialogButton {
         width: view.width
         text: Theme.gamepadHints ? qsTr("Close (B)") : qsTr("Close")
         onClicked: pageLoader.source = ""

@@ -6,6 +6,7 @@ Pillow and tesseract check the bank picker. All media are authored locally.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 import os
 from pathlib import Path
 import re
@@ -67,7 +68,14 @@ def main():
                 ram,_=read_snapshot(target);assert ram[0x5000]==0x43,(name,ram[0x5000])
             if name=='physical-128k':assert ram_page(target,4)[0]==255
             if name=='bank-list':
-                text=subprocess.check_output(['tesseract',str(image),'stdout','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower()
+                with Image.open(image) as screenshot:
+                    width, height = screenshot.size
+                    dialog = screenshot.crop((width // 3, height // 4, 2 * width // 3, 3 * height // 4))
+                with BytesIO() as dialog_image:
+                    dialog.save(dialog_image, format='PNG')
+                    text = subprocess.check_output(['tesseract', 'stdin', 'stdout', '--psm', '11'],
+                                                   input=dialog_image.getvalue(),
+                                                   stderr=subprocess.DEVNULL).decode().lower()
                 assert 'ram' in text and not re.search(r'\brom\b',text),text
             print(name+': passed',flush=True)
         cases=[

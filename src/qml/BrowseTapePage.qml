@@ -134,7 +134,7 @@ Sheet {
                 }
             }
 
-            Button {
+            DialogButton {
                 Layout.fillWidth: true
                 text: Theme.gamepadHints ? qsTr("Close (B)") : qsTr("Close")
                 onClicked: showData.close()

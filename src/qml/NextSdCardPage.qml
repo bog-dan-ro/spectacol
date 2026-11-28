@@ -94,15 +94,14 @@ Sheet {
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             spacing: Theme.sp(4)
-            Button {
+            DialogButton {
                 id: downloadButton
                 text: NextSdCard.state === NextSdCard.Failed ? qsTr("Retry") : qsTr("Download")
                 enabled: !busy
                 onClicked: NextSdCard.download()
                 KeyNavigation.right: cancelButton
-                Keys.onReturnPressed: clicked()
             }
-            Button {
+            DialogButton {
                 id: cancelButton
                 text: qsTr("Cancel")
                 onClicked: {
@@ -110,7 +109,6 @@ Sheet {
                     mainScreen.closePage();
                 }
                 KeyNavigation.left: downloadButton
-                Keys.onReturnPressed: clicked()
             }
         }
     }

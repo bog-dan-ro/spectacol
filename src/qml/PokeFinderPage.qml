@@ -124,13 +124,6 @@ Sheet {
         event.accepted = true;
     }
 
-    // Return is the gamepad's A: buttons only take Space themselves
-    component ActionButton: Button {
-        implicitHeight: Theme.touchTarget
-        Keys.onReturnPressed: clicked()
-        Keys.onEnterPressed: clicked()
-    }
-
     component LocationRow: Item {
         id: row
         required property int index
@@ -191,7 +184,7 @@ Sheet {
                         view.forceActiveFocus(Qt.TabFocusReason);
                 }
             }
-            ActionButton {
+            DialogButton {
                 text: qsTr("Search")
                 enabled: value.acceptableInput
                 onClicked: page.search()
@@ -201,9 +194,9 @@ Sheet {
         Flow {
             Layout.fillWidth: true
             spacing: Theme.sp(2)
-            ActionButton { text: qsTr("Increased"); onClicked: ZxEmulator.pokeFinderInced() }
-            ActionButton { text: qsTr("Decreased"); onClicked: ZxEmulator.pokeFinderDeced() }
-            ActionButton { text: qsTr("Start over"); onClicked: ZxEmulator.pokeFinderReset() }
+            DialogButton { text: qsTr("Increased"); onClicked: ZxEmulator.pokeFinderInced() }
+            DialogButton { text: qsTr("Decreased"); onClicked: ZxEmulator.pokeFinderDeced() }
+            DialogButton { text: qsTr("Start over"); onClicked: ZxEmulator.pokeFinderReset() }
         }
 
         FancyText {
@@ -265,14 +258,14 @@ Sheet {
         Flow {
             Layout.fillWidth: true
             spacing: Theme.sp(2)
-            ActionButton {
+            DialogButton {
                 objectName: "pokeFinderBreakWrite"
                 text: page.breaksOnWrite ? qsTr("No break on write") : qsTr("Break on write")
                 highlighted: page.breaksOnWrite
                 enabled: page.hasCurrentLocation
                 onClicked: page.toggleBreakpoint(BreakpointsModel.BreakOnWrite)
             }
-            ActionButton {
+            DialogButton {
                 objectName: "pokeFinderBreakRead"
                 text: page.breaksOnRead ? qsTr("No break on read") : qsTr("Break on read")
                 highlighted: page.breaksOnRead

@@ -186,26 +186,26 @@ Sheet {
             Layout.fillWidth: true
             Layout.preferredHeight: childrenRect.height
             spacing: Theme.sp(2)
-            Button {
+            DialogButton {
                 id: addButton
                 objectName: "pokeAdd"
                 text: qsTr("Add poke")
                 onClicked: page.addPoke()
             }
-            Button {
+            DialogButton {
                 text: qsTr("Clear list")
                 onClicked: pokes.clear()
             }
         }
         RowLayout {
             Layout.fillWidth: true
-            Button {
+            DialogButton {
                 id: loadTrainer
                 objectName: "loadTrainers"
                 text: qsTr("Load .pok…")
                 onClicked: { trainerFile.returnFocus = loadTrainer; trainerFile.open(); }
             }
-            Button {
+            DialogButton {
                 id: chooseFolder
                 objectName: "pokesFolder"
                 text: qsTr("POKES folder…")

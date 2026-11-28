@@ -38,9 +38,9 @@ Button {
     background: Rectangle {
         radius: Theme.radiusSmall
         color: button.activeFocus ? Theme.accent
-             : button.down || button.hovered ? Theme.accentFill : "transparent"
+             : button.down || button.hovered || button.highlighted ? Theme.accentFill : "transparent"
         border.width: Theme.line
-        border.color: button.activeFocus ? Theme.accent : Theme.outline
+        border.color: button.activeFocus || button.highlighted ? Theme.accent : Theme.outline
     }
     contentItem: Text {
         text: button.text

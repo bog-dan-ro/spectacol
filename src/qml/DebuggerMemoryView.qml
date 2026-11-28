@@ -70,7 +70,7 @@ FocusScope {
                         bytesView.forceActiveFocus();
                 }
             }
-            Button {
+            DialogButton {
                 text: qsTr("Go")
                 onClicked: pane.memory.goTo(location.text)
             }
@@ -85,29 +85,29 @@ FocusScope {
                 color: Theme.text
                 padding: Theme.sp(2)
             }
-            Button {
+            DialogButton {
                 id: editButton
                 objectName: "memoryEdit"
                 text: qsTr("Edit byte")
                 enabled: pane.memory.editable
                 onClicked: pane.edit(editButton)
             }
-            Button {
+            DialogButton {
                 text: qsTr("Watch read")
                 enabled: pane.memory.editable
                 onClicked: ZxEmulator.watchMemory(1)
             }
-            Button {
+            DialogButton {
                 objectName: "memoryWatchWrite"
                 text: qsTr("Watch write")
                 enabled: pane.memory.editable
                 onClicked: ZxEmulator.watchMemory(2)
             }
-            Button {
+            DialogButton {
                 text: qsTr("Previous")
                 onClicked: pane.memory.moveCursor(-256)
             }
-            Button {
+            DialogButton {
                 text: qsTr("Next")
                 onClicked: pane.memory.moveCursor(256)
             }

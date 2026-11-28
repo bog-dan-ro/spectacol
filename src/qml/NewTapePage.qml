@@ -17,7 +17,6 @@
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import QtGamepadLegacy
 import Spectacol
 
@@ -59,11 +58,10 @@ Sheet {
             font.pixelSize: Theme.body
             color: Theme.text
         }
-        Button {
+        DialogButton {
             focus: true
             text: qsTr("Create blank tape")
             onClicked: page.createTape()
-            Keys.onReturnPressed: page.createTape()
         }
         Item { Layout.fillHeight: true }
     }

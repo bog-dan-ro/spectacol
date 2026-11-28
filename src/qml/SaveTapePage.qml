@@ -105,13 +105,12 @@ Sheet {
             Accessible.name: qsTr("Tape export format")
             onActivated: fileName.text = page.exportName(fileName.text)
         }
-        Button {
+        DialogButton {
             text: qsTr("Save .%1").arg(page.suffix)
             enabled: ZxEmulator.tape.hasTape
             onClicked: page.writeTape(page.destination)
-            Keys.onReturnPressed: page.writeTape(page.destination)
         }
-        Button {
+        DialogButton {
             visible: Qt.platform.os === "android"
             text: qsTr("Export to device…")
             enabled: ZxEmulator.tape.hasTape

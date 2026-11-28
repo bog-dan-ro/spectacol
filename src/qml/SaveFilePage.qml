@@ -101,7 +101,7 @@ Sheet {
                 selectByMouse: true
                 onAccepted: page.save()
             }
-            Button {
+            DialogButton {
                 text: Qt.platform.os === "android" ? qsTr("Export to device…") : qsTr("Browse")
                 onClicked: Qt.platform.os === "android" ? deviceFile.open() : browseFolder.open()
             }
@@ -139,15 +139,13 @@ Sheet {
             color: Theme.textMuted
         }
         RowLayout {
-            Button {
+            DialogButton {
                 text: qsTr("Save")
                 onClicked: page.save()
-                Keys.onReturnPressed: page.save()
             }
-            Button {
+            DialogButton {
                 text: qsTr("Cancel")
                 onClicked: page.canceled()
-                Keys.onReturnPressed: page.canceled()
             }
         }
     }
