@@ -62,7 +62,7 @@ def main():
             text = subprocess.check_output(['tesseract', str(screenshot), 'stdout'], stderr=subprocess.DEVNULL,
                                            text=True, timeout=15).lower()
             if importing:
-                assert 'choose the old folder' in text, (name, text)
+                assert 'copy from the old folder' in text, (name, text)
             elif name == 'fresh':
                 assert 'gamepad in menus' in text, (name, text)
             elif name == 'romanian-welcome':

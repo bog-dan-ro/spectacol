@@ -39,6 +39,7 @@ constexpr jint grantRead = 0x1;
 constexpr jint grantWrite = 0x2;
 constexpr jint resultOk = -1;
 constexpr int pickFolderRequest = 0x5350;
+constexpr jint matchDefaultOnly = 0x00010000;
 
 QJniObject context()
 {
@@ -65,6 +66,38 @@ QJniObject folderIntent()
     return QJniObject("android/content/Intent", "(Ljava/lang/String;)V",
                       QJniObject::fromString(u"android.intent.action.OPEN_DOCUMENT_TREE"_s)
                               .object<jstring>());
+}
+
+QJniObject folderPickerIntent()
+{
+    const auto manager = context().callObjectMethod("getPackageManager",
+                                                    "()Landroid/content/pm/PackageManager;");
+    auto intent = folderIntent();
+    // Needs the manifest's <queries> entry for OPEN_DOCUMENT_TREE.
+    const auto activities = manager.callObjectMethod("queryIntentActivities",
+                                                     "(Landroid/content/Intent;I)Ljava/util/List;",
+                                                     intent.object(), matchDefaultOnly);
+    // Android TV's framework stub resolves the intent but closes without picking a folder.
+    const auto tvStub = u"com.android.tv.frameworkpackagestubs"_s;
+    bool hasStub = false;
+    QJniObject pickerPackage;
+    const auto count = activities.callMethod<jint>("size");
+    for (jint i = 0; i < count; ++i) {
+        const auto info = activities.callObjectMethod("get", "(I)Ljava/lang/Object;", i);
+        const auto activity =
+                info.getObjectField("activityInfo", "Landroid/content/pm/ActivityInfo;");
+        const auto package = activity.getObjectField<jstring>("packageName");
+        if (package.toString() == tvStub)
+            hasStub = true;
+        else if (!pickerPackage.isValid())
+            pickerPackage = package;
+    }
+    if (!pickerPackage.isValid())
+        return {};
+    if (!hasStub)
+        return intent;
+    return intent.callObjectMethod("setPackage", "(Ljava/lang/String;)Landroid/content/Intent;",
+                                   pickerPackage.object<jstring>());
 }
 
 // The UriPermission entries Android keeps for us
@@ -316,20 +349,14 @@ bool deleteDocument(const QString &uri)
 
 bool canPickFolders()
 {
-    const auto manager = context().callObjectMethod("getPackageManager",
-                                                    "()Landroid/content/pm/PackageManager;");
-    // Needs the manifest's <queries> entry for OPEN_DOCUMENT_TREE
-    return folderIntent()
-            .callObjectMethod(
-                    "resolveActivity",
-                    "(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;",
-                    manager.object())
-            .isValid();
+    return folderPickerIntent().isValid();
 }
 
-void pickFolder(const QString &initialDocument, std::function<void(const QString &tree)> done)
+bool pickFolder(const QString &initialDocument, std::function<void(const QString &tree)> done)
 {
-    auto intent = folderIntent();
+    auto intent = folderPickerIntent();
+    if (!intent.isValid())
+        return false;
     if (!initialDocument.isEmpty()) {
         const auto extra = QJniObject::fromString(u"android.provider.extra.INITIAL_URI"_s);
         intent.callObjectMethod(
@@ -356,6 +383,7 @@ void pickFolder(const QString &initialDocument, std::function<void(const QString
                 }
                 QMetaObject::invokeMethod(qApp, [done, tree] { done(tree); }, Qt::QueuedConnection);
             });
+    return true;
 }
 
 void releaseFolder(const QString &tree)

@@ -1197,6 +1197,10 @@
         </translation>
     </message>
     <message>
+        <source>No files were imported. Check that the old folder contains files Spectacol can access.</source>
+        <translation>Nu s-a importat niciun fișier. Verificați dacă dosarul vechi conține fișiere pe care Spectacol le poate accesa.</translation>
+    </message>
+    <message>
         <source>Spectacol browses this computer&apos;s folders directly.</source>
         <translation>Spectacol accesează direct dosarele acestui calculator.</translation>
     </message>
@@ -2291,6 +2295,14 @@ Try updating your graphics driver or operating system.</source>
         <source>Close</source>
         <translation>Închide</translation>
     </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiază</translation>
+    </message>
+    <message>
+        <source>Copy from the old folder</source>
+        <translation>Copiază din dosarul vechi</translation>
+    </message>
     <message numerus="yes">
         <source>Copying… %n file(s) so far</source>
         <translation>
@@ -2320,8 +2332,16 @@ Try updating your graphics driver or operating system.</source>
         <translation>Opțiuni</translation>
     </message>
     <message>
-        <source>Spectacol 3 kept your games, snapshots and recordings in “%1”. Android lets Spectacol read that folder only after you choose it.</source>
-        <translation>Spectacol 3 păstra jocurile, instantaneele și înregistrările în „%1”. Android îi permite aplicației Spectacol să citească acel dosar doar după ce îl alegeți.</translation>
+        <source>Spectacol 3 kept your games, snapshots and recordings in “%1”.</source>
+        <translation>Spectacol 3 păstra jocurile, instantaneele și înregistrările în „%1”.</translation>
+    </message>
+    <message>
+        <source>Spectacol copies the files into its own folder and leaves the originals where they are.</source>
+        <translation>Spectacol copiază fișierele în dosarul propriu și păstrează originalele la locul lor.</translation>
+    </message>
+    <message>
+        <source>This device has no system folder picker. Spectacol can copy only the files Android already lets it read.</source>
+        <translation>Acest dispozitiv nu are un selector de dosare al sistemului. Spectacol poate copia doar fișierele pe care Android îi permite deja să le citească.</translation>
     </message>
 </context>
 <context>

@@ -61,8 +61,8 @@ bool deleteDocument(const QString &uri);
 bool canPickFolders();
 // Opens Android's folder picker, at initialDocument when it is set (a document URI). The access
 // the user grants is kept across restarts. done runs on the GUI thread with the folder's tree URI,
-// or with an empty string when the user cancels.
-void pickFolder(const QString &initialDocument, std::function<void(const QString &tree)> done);
+// or with an empty string when the user cancels. Returns false when there is no picker.
+bool pickFolder(const QString &initialDocument, std::function<void(const QString &tree)> done);
 // Gives back the access kept for a folder.
 void releaseFolder(const QString &tree);
 // The folders whose access Android keeps for us.

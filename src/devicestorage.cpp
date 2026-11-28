@@ -187,7 +187,7 @@ DeviceStorage::DeviceStorage(QString dataPath, QObject *parent)
     m_folders = settings.value(foldersKey).toStringList();
 #ifdef Q_OS_ANDROID
     // A reinstall has no old settings, but the Spectacol 3 folder can still be there.
-    // Scoped storage prevents probing it; let the user choose it through the picker.
+    // The picker can grant access to files hidden by scoped storage.
     if (m_legacyPath.isEmpty()) {
         const auto shared = QJniObject::callStaticObjectMethod(
                 "android/os/Environment", "getExternalStorageDirectory", "()Ljava/io/File;");
@@ -251,6 +251,11 @@ bool DeviceStorage::importing() const
     return m_importing;
 }
 
+bool DeviceStorage::importFinished() const
+{
+    return m_importFinished;
+}
+
 int DeviceStorage::importedFiles() const
 {
     return m_importedFiles;
@@ -264,23 +269,22 @@ QString DeviceStorage::importSummary() const
 void DeviceStorage::addFolder()
 {
 #ifdef Q_OS_ANDROID
-    if (!available()) {
+    const bool picking =
+            AndroidIntegration::pickFolder({}, [self = QPointer(this)](const QString &tree) {
+                if (!self || tree.isEmpty())
+                    return;
+                auto folders = self->m_folders;
+                const auto root = ContentUri::canonical(tree);
+                if (!std::ranges::any_of(folders, [&](const QString &folder) {
+                        return ContentUri::canonical(folder) == root;
+                    })) {
+                    folders.append(tree);
+                }
+                self->setFolders(folders);
+                emit self->folderAdded(root);
+            });
+    if (!picking)
         emit message(tr("This device has no folder picker."), Warning);
-        return;
-    }
-    AndroidIntegration::pickFolder({}, [self = QPointer(this)](const QString &tree) {
-        if (!self || tree.isEmpty())
-            return;
-        auto folders = self->m_folders;
-        const auto root = ContentUri::canonical(tree);
-        if (!std::ranges::any_of(folders, [&](const QString &folder) {
-                return ContentUri::canonical(folder) == root;
-            })) {
-            folders.append(tree);
-        }
-        self->setFolders(folders);
-        emit self->folderAdded(root);
-    });
 #else
     emit message(tr("Spectacol browses this computer's folders directly."), Info);
 #endif
@@ -306,19 +310,17 @@ void DeviceStorage::importLegacyFolder()
     if (m_importing || m_legacyPath.isEmpty())
         return;
 #ifdef Q_OS_ANDROID
-    if (!available()) {
-        emit message(tr("This device has no folder picker."), Warning);
+    // Android shows the old folder; the user still has to choose it.
+    const bool picking =
+            AndroidIntegration::pickFolder(ContentUri::documentForPath(m_legacyPath),
+                                           [self = QPointer(this)](const QString &tree) {
+                                               if (self && !tree.isEmpty())
+                                                   self->startImport(tree);
+                                           });
+    if (picking)
         return;
-    }
-    // Android shows the old folder; the user still has to choose it
-    AndroidIntegration::pickFolder(ContentUri::documentForPath(m_legacyPath),
-                                   [self = QPointer(this)](const QString &tree) {
-                                       if (self && !tree.isEmpty())
-                                           self->startImport(tree);
-                                   });
-#else
-    startImport(m_legacyPath);
 #endif
+    startImport(m_legacyPath);
 }
 
 void DeviceStorage::postponeLegacyImport(bool permanently)
@@ -336,19 +338,20 @@ void DeviceStorage::setFolders(QStringList folders)
     emit foldersChanged();
 }
 
-void DeviceStorage::startImport(const QString &tree)
+void DeviceStorage::startImport(const QString &source)
 {
     if (m_importing)
         return;
     m_importing = true;
+    m_importFinished = false;
     m_importedFiles = 0;
     m_importSummary.clear();
     emit importingChanged();
     emit importProgressChanged();
-    m_worker = std::jthread([this, tree, destination = m_dataPath](std::stop_token stop) {
+    m_worker = std::jthread([this, source, destination = m_dataPath](std::stop_token stop) {
         QElapsedTimer shown;
         shown.start();
-        const auto result = copyTree(tree, destination, stop, [&](int copied, const QString &) {
+        const auto result = copyTree(source, destination, stop, [&](int copied, const QString &) {
             m_importedFiles = copied;
             if (shown.elapsed() >= 100) {
                 shown.restart();
@@ -357,22 +360,32 @@ void DeviceStorage::startImport(const QString &tree)
             }
         });
         QMetaObject::invokeMethod(
-                this, [this, result, tree] { finishImport(result, tree); }, Qt::QueuedConnection);
+                this, [this, result, source] { finishImport(result, source); },
+                Qt::QueuedConnection);
     });
 }
 
-void DeviceStorage::finishImport(const CopyResult &result, const QString &tree)
+void DeviceStorage::finishImport(const CopyResult &result, const QString &source)
 {
     if (m_worker.joinable())
         m_worker.join();
     m_importing = false;
     m_importedFiles = result.copied;
+    const bool pickedFolder = ContentUri::isContent(source);
+    // Android may show a shared directory as empty when the app has no grant for its files.
+    const bool noAccessibleFiles = !pickedFolder && result.copied == 0 && result.skipped == 0;
+    m_importFinished =
+            result.stopped || (!noAccessibleFiles && (pickedFolder || result.failed.isEmpty()));
     QStringList summary;
     if (result.stopped) {
         summary.append(tr("Copying stopped after %n file(s).", "", result.copied));
+    } else if (noAccessibleFiles) {
+        summary.append(tr("No files were imported. Check that the old folder contains files "
+                          "Spectacol can access."));
     } else {
         summary.append(tr("Copied %n file(s) into the Spectacol folder.", "", result.copied));
-        QSettings().setValue(legacyImportKey, u"done"_s);
+        if (m_importFinished)
+            QSettings().setValue(legacyImportKey, u"done"_s);
     }
     if (result.skipped)
         summary.append(tr("%n file(s) were already there.", "", result.skipped));
@@ -388,17 +401,17 @@ void DeviceStorage::finishImport(const CopyResult &result, const QString &tree)
     }
     m_importSummary = summary.join(u' ');
 #ifdef Q_OS_ANDROID
-    // The copy is done with the folder, unless it is also a device folder
-    const auto root = ContentUri::canonical(tree);
-    if (!std::ranges::any_of(m_folders, [&](const QString &folder) {
-            return ContentUri::canonical(folder) == root;
-        })) {
-        AndroidIntegration::releaseFolder(tree);
+    if (pickedFolder) {
+        // Keep the grant when the imported folder is also a device folder.
+        const auto root = ContentUri::canonical(source);
+        if (!std::ranges::any_of(m_folders, [&](const QString &folder) {
+                return ContentUri::canonical(folder) == root;
+            })) {
+            AndroidIntegration::releaseFolder(source);
+        }
     }
-#else
-    Q_UNUSED(tree);
 #endif
     emit importingChanged();
     emit importProgressChanged();
-    emit message(m_importSummary, result.failed.isEmpty() ? Info : Warning);
+    emit message(m_importSummary, m_importFinished && result.failed.isEmpty() ? Info : Warning);
 }

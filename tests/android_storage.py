@@ -29,6 +29,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default=shutil.which("adb") or "adb")
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--no-folder-picker", action="store_true",
+                        help="Check direct legacy import with no working system folder picker")
     parser.add_argument("--output", type=Path, default=repo / "build/android-storage")
     args = parser.parse_args()
     output = args.output.resolve()
@@ -165,6 +167,51 @@ def main():
             fixture.write_bytes(expected)
             old_snapshot = b"ZXST" + token.encode()
             (temp / "old.szx").write_bytes(old_snapshot)
+
+            if args.no_folder_picker:
+                activities = shell("cmd", "package", "query-activities", "--components",
+                                   "-a", "android.intent.action.OPEN_DOCUMENT_TREE").stdout.decode()
+                assert all(line.startswith("com.android.tv.frameworkpackagestubs/")
+                           for line in activities.splitlines() if "/" in line), activities
+                base_settings = "[General]\nfirst_start=false\nautoSaveOnExit=false\n[Android]\n"
+                shared_snapshot = old + "/Snapshots/" + token + "/old.szx"
+                shell("mkdir", "-p", str(Path(shared_snapshot).parent))
+                adb("push", str(temp / "old.szx"), shared_snapshot)
+                write_settings(base_settings + f"legacyDataPath={old}\n")
+                start()
+                copy_button = "Copy from the old folder"
+                wait_for(lambda n: label(n) == copy_button and n.get("focused") == "true",
+                         "The focused direct copy button")
+                shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
+                wait_for(lambda n: label(n).startswith("No files were imported."),
+                         "The inaccessible folder status")
+                assert b"legacyImport=done" not in read_private(settings)
+                private("test", "!", "-e", imported_snapshots + "/old.szx")
+                shell("input", "dpad", "keyevent", "KEYCODE_DPAD_DOWN")
+                wait_for(lambda n: label(n) == "Ask me later" and n.get("focused") == "true",
+                         "The focused Ask me later button")
+                shell("input", "keyevent", "KEYCODE_BACK")
+                assert gone(copy_button)
+                print("TV remote can try a direct copy, see the access error and go back", flush=True)
+
+                local_snapshot = data + "/Snapshots/" + token + "/old.szx"
+                adb("push", str(temp / "old.szx"), staging)
+                private("mkdir", "-p", str(Path(local_snapshot).parent))
+                private("cp", staging, local_snapshot)
+                write_settings(base_settings + f"legacyDataPath={data}\n")
+                start()
+                wait_for(lambda n: label(n) == copy_button and n.get("focused") == "true",
+                         "The focused direct copy button for the readable folder")
+                shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
+                wait_for(lambda n: label(n) == "Done" and n.get("focused") == "true",
+                         "The focused Done button")
+                assert b"legacyImport=done" in read_private(settings)
+                assert read_private(imported_snapshots + "/old.szx") == old_snapshot
+                assert read_private(local_snapshot) == old_snapshot
+                shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
+                assert gone("Done")
+                print("TV copied readable old files and kept the originals", flush=True)
+                return
 
             # A reinstall has neither first_start nor an old dataPath setting. Welcome closes
             # first; the import offer must follow it and remain available in General options.
