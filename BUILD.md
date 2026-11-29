@@ -172,6 +172,14 @@ The target builds Spectacol and installs only the `Runtime` component into a fre
 `build/AppDir`. linuxdeploy bundles Qt, QML imports, SVG/Wayland support and
 shared-library dependencies, then writes `build/packages/Spectacol-VERSION-linux-ARCH.AppImage`.
 The AppDir remains in the build directory for inspection.
+
+To open Spectrum files from your file manager, integrate the AppImage with a tool
+that registers desktop entries and MIME packages, such as AppImageLauncher.
+Spectacol then appears in **Open With** for TAP, TZX and PZX tapes, SNA, SZX,
+ZX-STATE and Z80 snapshots, RZX recordings, and Spectrum Next NEX programs.
+For NEX programs, first select the ZX Spectrum Next machine and set up its SD card
+in Spectacol.
+
 Build release AppImages on the oldest distribution you support: the build host's
 glibc and C++ runtime set the minimum host requirements. Build each architecture on a matching
 machine/toolchain.

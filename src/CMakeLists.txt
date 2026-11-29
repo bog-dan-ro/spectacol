@@ -425,6 +425,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(FILES "${PROJECT_SOURCE_DIR}/packaging/linux/${spectacolAppId}.metainfo.xml"
         DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo COMPONENT Runtime
     )
+    install(FILES "${PROJECT_SOURCE_DIR}/packaging/linux/${spectacolAppId}.mime.xml"
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages COMPONENT Runtime
+    )
     install(FILES images/spectacol.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/192x192/apps
         RENAME "${spectacolAppId}.png" COMPONENT Runtime

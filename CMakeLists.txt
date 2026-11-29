@@ -65,6 +65,7 @@ add_custom_target(packaging
     SOURCES
         packaging/linux/eu.licentia.games.spectacol.desktop
         packaging/linux/eu.licentia.games.spectacol.metainfo.xml
+        packaging/linux/eu.licentia.games.spectacol.mime.xml
         packaging/linux/eu.licentia.games.spectacol.png
         packaging/windows/build.sh
         packaging/windows/deploy.py

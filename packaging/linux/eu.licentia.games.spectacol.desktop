@@ -8,4 +8,5 @@ Icon=eu.licentia.games.spectacol
 Terminal=false
 Categories=Game;Emulator;
 Keywords=ZX;Spectrum;Sinclair;Next;Z80;
+MimeType=application/x-spectrum-tap;application/x-spectrum-tzx;application/x-spectrum-pzx;application/x-spectrum-sna;application/x-spectrum-szx;application/x-spectrum-z80;application/x-spectrum-rzx;application/x-spectrum-next-nex;
 StartupNotify=true

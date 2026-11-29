@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-spectrum-tap">
+    <comment>ZX Spectrum TAP tape image</comment>
+    <glob pattern="*.tap"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-tzx">
+    <comment>ZX Spectrum TZX tape image</comment>
+    <glob pattern="*.tzx"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-pzx">
+    <comment>ZX Spectrum PZX tape image</comment>
+    <glob pattern="*.pzx"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-sna">
+    <comment>ZX Spectrum SNA snapshot</comment>
+    <glob pattern="*.sna"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-szx">
+    <comment>ZX Spectrum SZX snapshot</comment>
+    <glob pattern="*.szx"/>
+    <glob pattern="*.zx-state"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-z80">
+    <comment>ZX Spectrum Z80 snapshot</comment>
+    <glob pattern="*.z80"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-rzx">
+    <comment>ZX Spectrum RZX recording</comment>
+    <glob pattern="*.rzx"/>
+  </mime-type>
+  <mime-type type="application/x-spectrum-next-nex">
+    <comment>ZX Spectrum Next executable</comment>
+    <glob pattern="*.nex"/>
+  </mime-type>
+</mime-info>

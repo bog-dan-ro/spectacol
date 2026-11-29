@@ -1406,6 +1406,8 @@ ZxEmulator::MediaLoad ZxEmulator::readMedia(const QString &path)
                 || bytes.startsWith("PK\x03\x04");
         auto file = zxkit::MediaFile::fromBytes(std::vector<uint8_t>(bytes.begin(), bytes.end()),
                                                 suffix.toStdString());
+        if (file.extension == ".zx-state"sv)
+            file.extension = ".szx"s;
         return { std::move(file), name, {}, archived };
     } catch (const std::exception &e) {
         return { {}, {}, QString::fromUtf8(e.what()) };
