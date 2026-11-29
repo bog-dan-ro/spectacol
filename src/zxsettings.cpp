@@ -27,6 +27,7 @@
 #include <zxkit/peripherals/expansion/ExpansionPeripherals.h>
 #include <zxkit/peripherals/storage/Interface1.h>
 
+#include <QScopeGuard>
 #include <QSettings>
 
 #include <algorithm>
@@ -278,6 +279,12 @@ void ZxSettings::applyMachine(int idx, bool persist)
             return;
     }
 
+    m_zxEmulator.setPaused(true);
+    const auto resume = qScopeGuard([this] { m_zxEmulator.setPaused(false); });
+    if (!m_zxEmulator.disks()->flush())
+        return;
+    const auto *previousMachine = &m_zxEmulator.emulator().readLock()->machine();
+
     try {
         // On failure the emulator keeps the previous machine
         m_zxEmulator.releaseInputs();
@@ -297,6 +304,8 @@ void ZxSettings::applyMachine(int idx, bool persist)
                 tr("Can't select the machine: %1").arg(QString::fromUtf8(e.what())),
                 ZxEmulator::Error);
     }
+    if (previousMachine != &m_zxEmulator.emulator().readLock()->machine())
+        m_zxEmulator.disks()->clearSources();
     m_zxEmulator.engine().refreshFrame();
     emit currentMachineChanged();
     emit settingsCurrentChanged();

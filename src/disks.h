@@ -19,7 +19,12 @@
 
 #include <QQmlEngine>
 
+#include <QByteArray>
+#include <QHash>
 #include <QObject>
+
+#include <cstdint>
+#include <span>
 
 class ZxEmulator;
 class Disks : public QObject
@@ -33,6 +38,10 @@ public:
     explicit Disks(ZxEmulator *parent = nullptr);
 
     int count() const;
+    bool flush();
+    void setSource(int drive, const QString &name, const QString &path,
+                   std::span<const uint8_t> bytes);
+    void clearSources();
 
 public slots:
     void insertDisk(int idx, const QString &path);
@@ -42,8 +51,18 @@ signals:
     void countChanged();
 
 private:
+    struct Source
+    {
+        QString name;
+        QString path;
+        QByteArray digest;
+        bool dsk = false;
+    };
+
+    bool flush(int drive);
     void updateCount();
 
     ZxEmulator *m_zxEmulator = nullptr;
+    QHash<int, Source> m_sources;
     int m_count = 0;
 };

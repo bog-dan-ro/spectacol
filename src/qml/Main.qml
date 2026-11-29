@@ -32,6 +32,7 @@ ApplicationWindow {
     height: 256 * 3
 
     title: qsTr("Spectacol")
+    onClosing: close => close.accepted = ZxEmulator.prepareQuit()
 
     property bool portrait: width < height
     property bool legacyImportPending: false

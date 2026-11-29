@@ -52,6 +52,7 @@
 #include <QKeyEvent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -514,6 +515,8 @@ ZxEmulator::ZxEmulator(QObject *parent)
                         [this, event] {
                             m_engineQuiescent = true;
                             m_debugPause = event;
+                            if (event.reason != zxkit::PauseReason::UserRequest)
+                                m_disks->flush();
                             emit debuggerStatusChanged();
                             m_recording->refresh();
                             emit pausedChanged();
@@ -776,7 +779,8 @@ bool ZxEmulator::paused() const
 // E.g. the debugger keeps it paused while the menu that opened it closes.
 void ZxEmulator::setPaused(bool paused)
 {
-    if (paused && m_pauseCount == 0)
+    const bool enteringPause = paused && m_pauseCount == 0;
+    if (enteringPause)
         releaseInputs();
     if (paused)
         ++m_pauseCount;
@@ -789,6 +793,8 @@ void ZxEmulator::setPaused(bool paused)
             m_engineQuiescent = false;
         if ((m_pauseCount > 0) != m_engine->isPaused() || !m_engineQuiescent)
             m_engine->setPaused(m_pauseCount > 0);
+        if (enteringPause)
+            m_disks->flush();
     }
     emit pausedChanged();
 }
@@ -1450,8 +1456,15 @@ std::pair<bool, zxkit::MediaClass> ZxEmulator::applyMedia(const QString &filePat
         return { false, zxkit::MediaClass::Unknown };
     }
     releaseInputs();
+    const auto mediaClass = zxkit::classifyMediaFile(file.extension, file.data);
+    const auto *previousMachine = &emulator().readLock()->machine();
     const bool loaded =
             withEmulator([&file](zxkit::Emulator &emulator) { emulator.loadMedia(file); });
+    if (previousMachine != &emulator().readLock()->machine())
+        m_disks->clearSources();
+    if (loaded && mediaClass == zxkit::MediaClass::Disk) {
+        m_disks->setSource(0, media.name, media.archived ? QString{} : filePath, file.data);
+    }
     if (loaded) {
         m_pokes->gameLoaded(filePath, media.name);
         m_symbols.clear();
@@ -1460,7 +1473,7 @@ std::pair<bool, zxkit::MediaClass> ZxEmulator::applyMedia(const QString &filePat
             m_settings->syncCurrentMachine(id);
         m_engine->refreshFrame();
         const bool profileApplied = activateControllerGame(m_loadedFileName);
-        if (zxkit::classifyMediaFile(file.extension, file.data) == zxkit::MediaClass::Snapshot) {
+        if (mediaClass == zxkit::MediaClass::Snapshot) {
             std::optional<int> selected = std::nullopt;
             if (joystick.type) {
                 using J = zxkit::JoystickType;
@@ -1502,7 +1515,7 @@ std::pair<bool, zxkit::MediaClass> ZxEmulator::applyMedia(const QString &filePat
             }
         }
     }
-    return { loaded, zxkit::classifyMediaFile(file.extension, file.data) };
+    return { loaded, mediaClass };
 }
 
 bool ZxEmulator::mountMicrodrive(int drive, std::span<const uint8_t> bytes, const QString &name,
@@ -1827,10 +1840,22 @@ void ZxEmulator::resetLoadedFile()
 
 void ZxEmulator::quit()
 {
+    if (!prepareQuit())
+        return;
     if (m_settings->autoSaveOnExit())
         quickSaveSnapshot();
 
     QCoreApplication::quit();
+}
+
+bool ZxEmulator::prepareQuit()
+{
+    // Keep the guest paused until shutdown so it cannot write after the final save.
+    setPaused(true);
+    if (m_disks->flush())
+        return true;
+    setPaused(false);
+    return false;
 }
 
 QString ZxEmulator::snapshotsPath() const
@@ -1956,6 +1981,18 @@ void ZxEmulator::finishLoad(const QString &filePath, bool removeOnFail, MediaLoa
 
 void ZxEmulator::installMedia(const QString &filePath, bool removeOnFail, const MediaLoad &media)
 {
+    const auto mediaClassToLoad = zxkit::classifyMediaFile(media.file.extension, media.file.data);
+    const bool changesDrives = mediaClassToLoad == zxkit::MediaClass::Disk
+            || mediaClassToLoad == zxkit::MediaClass::Snapshot
+            || mediaClassToLoad == zxkit::MediaClass::Recording;
+    if (changesDrives)
+        setPaused(true);
+    const auto resume = qScopeGuard([this, changesDrives] {
+        if (changesDrives)
+            setPaused(false);
+    });
+    if (changesDrives && !m_disks->flush())
+        return;
     const auto previousName = m_loadedFileName;
     m_loadedFileName = QFileInfo(media.name).completeBaseName();
     const auto [loaded, mediaClass] = applyMedia(filePath, media);
@@ -3008,8 +3045,10 @@ void ZxEmulator::stopEngine()
     m_documentJobs.clear();
     m_documentJobs.waitForDone();
     m_joystickPromptTimer.stop();
-    if (m_engine)
+    if (m_engine) {
         m_engine->stop();
+        m_disks->flush();
+    }
     if (m_audioOutput)
         m_audioOutput->stop();
 }

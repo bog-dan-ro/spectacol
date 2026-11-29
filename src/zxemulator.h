@@ -94,7 +94,7 @@ class ZxEmulator : public QObject
                        setSelectedJoysticksIndex NOTIFY selectedJoysticksIndexChanged)
     Q_PROPERTY(int pokeFinderCount READ pokeFinderCount NOTIFY pokeFinderCountChanged)
     Q_PROPERTY(const ZxTape *tape MEMBER m_tape CONSTANT)
-    Q_PROPERTY(Disks *disks MEMBER m_disks CONSTANT)
+    Q_PROPERTY(Disks *disks READ disks CONSTANT)
     Q_PROPERTY(SdCardFiles *sdCard MEMBER m_sdCard CONSTANT)
     Q_PROPERTY(const ZxRecording *recording MEMBER m_recording CONSTANT)
     Q_PROPERTY(RomOverrides *roms READ roms CONSTANT FINAL)
@@ -347,6 +347,10 @@ public:
     void setMouseGrabbed(bool grabbed);
 
     ZxSettings *settings() const;
+    Disks *disks() const
+    {
+        return m_disks;
+    }
     void resetLoadedFile();
 
     const DisassambleModel *disassambleModel() const;
@@ -356,6 +360,7 @@ public:
 
 public slots:
     void quit();
+    bool prepareQuit();
     QString snapshotsPath() const;
     QString recordingsPath() const;
     QString savesPath() const;
