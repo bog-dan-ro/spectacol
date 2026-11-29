@@ -15,7 +15,7 @@ include(FetchContent)
 FetchContent_Declare(
     QtGamepad
     GIT_REPOSITORY https://github.com/bog-dan-ro/qtgamepadlegacy.git
-    GIT_TAG e89b1e0dd903fc638857a344be0ebef0a04495ed
+    GIT_TAG 4fe27acec907a702eacef91dae544104c45c8478
 )
 
 # QtGamepadLegacy is built with Qt's internal build system, so it must find Qt
