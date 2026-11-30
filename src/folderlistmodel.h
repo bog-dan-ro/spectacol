@@ -194,5 +194,4 @@ private:
     int m_currentIndex = -1;
     FilterType m_filterClass = All;
     QHash<QString, QString> m_pendingSelections;
-    QTimer m_selectionTimer;
 };

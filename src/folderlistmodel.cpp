@@ -33,7 +33,6 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
-#include <chrono>
 
 using namespace Qt::StringLiterals;
 
@@ -46,9 +45,6 @@ bool within(const QString &folder, const QString &root)
 
 FolderListModel::FolderListModel(QObject *parent) : QAbstractListModel(parent)
 {
-    m_selectionTimer.setSingleShot(true);
-    m_selectionTimer.setInterval(std::chrono::milliseconds(400));
-    connect(&m_selectionTimer, &QTimer::timeout, this, &FolderListModel::saveSelections);
 }
 
 FolderListModel::~FolderListModel()
@@ -209,7 +205,6 @@ void FolderListModel::rememberSelection(int index)
         return;
     // QSettings flushes on destruction. Keep disk writes out of selection changes during a flick.
     m_pendingSelections.insert(key, selected);
-    m_selectionTimer.start();
 }
 
 void FolderListModel::saveSelections()
