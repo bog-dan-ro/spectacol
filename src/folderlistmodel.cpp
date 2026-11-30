@@ -33,6 +33,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
+#include <chrono>
 
 using namespace Qt::StringLiterals;
 
@@ -43,9 +44,17 @@ bool within(const QString &folder, const QString &root)
 }
 } // namespace
 
-FolderListModel::FolderListModel(QObject *parent) : QAbstractListModel(parent) { }
+FolderListModel::FolderListModel(QObject *parent) : QAbstractListModel(parent)
+{
+    m_selectionTimer.setSingleShot(true);
+    m_selectionTimer.setInterval(std::chrono::milliseconds(400));
+    connect(&m_selectionTimer, &QTimer::timeout, this, &FolderListModel::saveSelections);
+}
 
-FolderListModel::~FolderListModel() { }
+FolderListModel::~FolderListModel()
+{
+    saveSelections();
+}
 
 void FolderListModel::setFolder(QString folder)
 {
@@ -194,10 +203,25 @@ void FolderListModel::rememberSelection(int index)
 {
     if (m_refreshing || index < 0 || std::size_t(index) >= m_files.size())
         return;
+    const auto key = selectionKey();
+    const auto &selected = m_files[index].path;
+    if (m_pendingSelections.value(key) == selected)
+        return;
+    // QSettings flushes on destruction. Keep disk writes out of selection changes during a flick.
+    m_pendingSelections.insert(key, selected);
+    m_selectionTimer.start();
+}
+
+void FolderListModel::saveSelections()
+{
+    if (m_pendingSelections.isEmpty())
+        return;
     QSettings settings;
-    const auto key = selectionKey(), selected = path(index);
-    if (settings.value(key).toString() != selected)
-        settings.setValue(key, selected);
+    for (auto it = m_pendingSelections.cbegin(); it != m_pendingSelections.cend(); ++it) {
+        if (settings.value(it.key()).toString() != it.value())
+            settings.setValue(it.key(), it.value());
+    }
+    m_pendingSelections.clear();
 }
 
 FolderListModel::FilterType FolderListModel::filterClass() const
@@ -453,8 +477,13 @@ void FolderListModel::setBusy(bool busy)
 
 void FolderListModel::refilter()
 {
-    const QString selected = m_search.isEmpty() ? QSettings().value(selectionKey()).toString()
-                                                : path(m_currentIndex);
+    auto selected = path(m_currentIndex);
+    if (m_search.isEmpty()) {
+        const auto key = selectionKey();
+        const auto pending = m_pendingSelections.constFind(key);
+        selected = pending != m_pendingSelections.cend() ? pending.value()
+                                                         : QSettings().value(key).toString();
+    }
     m_refreshing = true;
     beginResetModel();
     m_files.clear();

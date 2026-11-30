@@ -294,6 +294,36 @@ private slots:
         restarted.setSearch({});
         QCOMPARE(restarted.path(restarted.currentIndex()), directory.filePath(u"ignored.txt"_s));
     }
+    void folderSelectionWritesAfterScrolling()
+    {
+        const auto alpha = write(u"selection/Alpha.tap"_s, "1234");
+        const auto beta = write(u"selection/Beta.tap"_s, "1234");
+        const auto gamma = write(u"selection/Gamma.tap"_s, "1234");
+        const auto folder = QFileInfo(alpha).absolutePath();
+        const auto savedSettings = [] {
+            QFile file(QSettings().fileName());
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+        };
+
+        {
+            FolderListModel model;
+            model.setRootFolder(folder);
+            const auto before = savedSettings();
+            model.setCurrentIndex(1);
+            model.setCurrentIndex(2);
+            QCOMPARE(model.path(model.currentIndex()), gamma);
+            QCOMPARE(savedSettings(), before);
+            QTRY_VERIFY(savedSettings().contains(gamma.toUtf8()));
+            QVERIFY(!savedSettings().contains(beta.toUtf8()));
+
+            model.setCurrentIndex(1);
+            QVERIFY(!savedSettings().contains(beta.toUtf8()));
+        }
+        QVERIFY(savedSettings().contains(beta.toUtf8()));
+        FolderListModel reopened;
+        reopened.setRootFolder(folder);
+        QCOMPARE(reopened.path(reopened.currentIndex()), beta);
+    }
     void contentUris()
     {
         QCOMPARE(ContentUri::mediaFileName(u"auld.szx (1)"_s), u"auld (1).szx"_s);

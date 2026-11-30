@@ -21,8 +21,10 @@
 
 #include <QAbstractListModel>
 #include <QDateTime>
+#include <QHash>
 #include <QQmlEngine>
 #include <QStringList>
+#include <QTimer>
 
 #include <cstdint>
 #include <span>
@@ -177,6 +179,7 @@ private:
     void setBusy(bool busy);
     void refilter();
     QString selectionKey() const;
+    void saveSelections();
 
 private:
     std::vector<Entry> m_files, m_allFiles;
@@ -190,4 +193,6 @@ private:
     bool m_showDirsFirst = true;
     int m_currentIndex = -1;
     FilterType m_filterClass = All;
+    QHash<QString, QString> m_pendingSelections;
+    QTimer m_selectionTimer;
 };
