@@ -40,6 +40,8 @@ FocusScope
     readonly property var deviceStorage: ZxEmulator.deviceStorage
     // Android: folders of the shared storage the user granted, listed in the Spectacol folder
     readonly property bool deviceFolders: deviceStorage.available && filterClass !== FolderListModel.HostFiles
+    readonly property bool currentIsDevice: filesModel.isDeviceFolder(filesModel.currentIndex)
+    readonly property bool canRename: filesModel.currentIndex >= 0 && !currentIsDevice
     Settings {
         id: browserPrefs
         category: "LocalFilesView"
@@ -404,13 +406,13 @@ FocusScope
         hints: [
             { pad: "A", key: "Enter", text: qsTr("Open"), action: () => fileList.openRow(filesModel.currentIndex) },
             { pad: "B", key: "Esc", text: qsTr("Close"), action: () => fileList.fileSelected("") },
-            { pad: "X", key: "Del", text: filesModel.isDeviceFolder(filesModel.currentIndex) ? qsTr("Stop showing") : qsTr("Delete"), action: () => removeDialog.remove() },
+            { pad: "X", key: "Del", text: fileList.currentIsDevice ? qsTr("Stop showing") : qsTr("Delete"), action: () => removeDialog.remove() },
             { pad: "L1", key: "C", text: qsTr("Copy"), action: () => fileList.copyCurrent() },
             { pad: "R1", key: "P", text: filesView.canCopy ? qsTr("Paste") : qsTr("Paste (copy first)"), action: () => copyDialog.copy() },
             { pad: "Y", key: "F3", text: qsTr("Search"), action: () => search.forceActiveFocus() },
             { pad: "Start", key: "F2", text: qsTr("View"), action: () => fileList.viewMode = (fileList.viewMode + 1) % 3 },
             { pad: "", key: "Home", text: qsTr("Spectacol folder"), action: () => fileList.folder = ZxEmulator.dataPath }
-        ].concat(filesModel.currentIndex >= 0 && !filesModel.isDeviceFolder(filesModel.currentIndex) ? [
+        ].concat(fileList.canRename ? [
             { pad: "L2", key: "F6", text: qsTr("Rename"), action: fileList.renameCurrent }
         ] : []).concat(fileList.deviceFolders ? [
             { pad: "R2", key: "F4", text: qsTr("Add device folder…"), action: () => fileList.deviceStorage.addFolder() }
