@@ -562,11 +562,11 @@ FocusScope
     }
 
     ShaderEffect {
-        visible: fileList.viewMode === 0 && !Theme.touchScreenUi
+        visible: fileList.viewMode === 0
         smooth: true
         property variant source : ShaderEffectSource {
             sourceItem: filesView
-            live: fileList.viewMode === 0 && !Theme.touchScreenUi
+            live: fileList.viewMode === 0
             width : fileList.width
             height : fileList.height
         }
