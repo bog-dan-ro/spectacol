@@ -398,7 +398,6 @@ this toolchain. Qt supplies the Gradle wrapper and matching Android Gradle plugi
 the old Qt 5 Gradle files into the package directory. No Qt SDK modifications are required.
 
 ```sh
-git submodule update --init --recursive
 export ANDROID_SDK_ROOT="$HOME/android"
 export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
 qt_root="$HOME/Qt/6.12.0"
@@ -423,10 +422,10 @@ Raise the project version for every store upload: it must stay above the 1.6.0.5
 1641605) and every later release. Multi-ABI builds (`QT_ANDROID_BUILD_ALL_ABIS` or several
 `QT_ANDROID_ABIS`) are refused, since one APK can't have per-ABI codes.
 
-The build fetches the Qt 6.12 GamepadLegacy fork, including its Java JAR, and packages the OpenSSL 3
-libraries from `android_openssl`. ZxKit probes NDK support for `std::jthread` and propagates
-`-fexperimental-library` only when needed. Native libraries use 16 KiB ELF alignment; check the packaged
-APK with the SDK's `zipalign -c -P 16 4` and `apksigner verify` as well.
+During configuration, CMake fetches the Qt 6.12 GamepadLegacy fork and `android_openssl`. The APK
+includes the OpenSSL 3 libraries. ZxKit probes NDK support for `std::jthread` and propagates
+`-fexperimental-library` only when needed. Native libraries use 16 KiB ELF alignment. Check the
+packaged APK with the SDK's `zipalign -c -P 16 4` and `apksigner verify` as well.
 
 The Qt 6 manifest uses app storage and no obsolete shared-storage permissions. **Quick Open → ⋮ → Device
 files…** imports a file through Android's picker; **Save snapshot → Export…** and **Export tape → Export

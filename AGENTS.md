@@ -9,7 +9,6 @@ Spectacol is a ZX Spectrum emulator: the emulation core is [ZxKit](https://githu
 The project uses CMake and needs Qt ≥ 6.11 (Quick, Multimedia, ShaderTools) and C++23. `BUILD.md` describes the build, Linux AppImage packaging and the Windows package (`packaging/windows/build.sh`, cross-compiled in Docker); the Android CMake build uses Qt’s Android toolchain, NDK r27c and JDK 21.
 
 ```sh
-git submodule update --init --recursive   # android_openssl (Android only)
 cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64
 cmake --build build
 ./build/bin/spectacol [--machine ID] [--list-machines] [file.tzx|.tap|.z80|.nex|...]
@@ -22,9 +21,11 @@ cmake --build build
 # with --ui-keys nav:connect:4242 (a gamepad), SPECTACOL_KEYBOARD=0 (no physical keyboard)
 ```
 
-Configuring needs network access. The top-level `CMakeLists.txt` uses `FetchContent` for:
+Configuring needs network access. The project uses `FetchContent` for the following dependencies.
+
 - `qtgamepadlegacy` (a pinned revision of the bog-dan-ro fork), which provides `Qt::GamepadLegacy`.
 - ZxKit: the parent directory when Spectacol lives in ZxKit's `tests/spectacol`, otherwise from GitHub. ZxKit itself fetches SafeCpp (`v1.0`).
+- `android_openssl`, which provides the OpenSSL libraries for Android builds.
 
 The ROMs are Qt resources under `spectacol/roms/`, ZxKit gets them through the `romResolver` set in `ZxEmulator`. The ZX Spectrum Next boots from an SD card image that `NextSdCard` downloads (like jnext does) into the app data dir.
 

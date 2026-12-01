@@ -53,7 +53,14 @@ if(ANDROID)
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
         QT_QML_IMPORT_PATH "${CMAKE_BINARY_DIR}/qml"
     )
-    include(3rdparty/android_openssl/android_openssl.cmake)
+
+    FetchContent_Declare(
+      android_openssl
+      DOWNLOAD_EXTRACT_TIMESTAMP true
+      URL https://github.com/KDAB/android_openssl/archive/refs/heads/master.zip
+    )
+    FetchContent_MakeAvailable(android_openssl)
+    include(${android_openssl_SOURCE_DIR}/android_openssl.cmake)
     add_android_openssl_libraries(spectacol)
 endif()
 

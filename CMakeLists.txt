@@ -46,18 +46,11 @@ set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 set(QML_IMPORT_PATH "${QT_QML_OUTPUT_DIRECTORY}" CACHE STRING "QML import paths for Qt Creator" FORCE)
 
 if(NOT TARGET ZX::Kit)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../include/zxkit/zxkit.h")
-        FetchContent_Declare(
-            ZxKit
-            SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.."
-        )
-    else()
-        FetchContent_Declare(
-            ZxKit
-            GIT_REPOSITORY https://github.com/bog-dan-ro/ZxKit.git
-            GIT_TAG master
-        )
-    endif()
+    FetchContent_Declare(
+        ZxKit
+        GIT_REPOSITORY https://github.com/bog-dan-ro/ZxKit.git
+        GIT_TAG master
+    )
     FetchContent_MakeAvailable(ZxKit)
 endif()
 
