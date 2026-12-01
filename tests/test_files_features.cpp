@@ -294,7 +294,7 @@ private slots:
         restarted.setSearch({});
         QCOMPARE(restarted.path(restarted.currentIndex()), directory.filePath(u"ignored.txt"_s));
     }
-    void folderSelectionWritesAfterScrolling()
+    void folderSelectionWritesOnClose()
     {
         const auto alpha = write(u"selection/Alpha.tap"_s, "1234");
         const auto beta = write(u"selection/Beta.tap"_s, "1234");
@@ -312,17 +312,16 @@ private slots:
             model.setCurrentIndex(1);
             model.setCurrentIndex(2);
             QCOMPARE(model.path(model.currentIndex()), gamma);
+            model.refresh();
+            QCOMPARE(model.path(model.currentIndex()), gamma);
             QCOMPARE(savedSettings(), before);
-            QTRY_VERIFY(savedSettings().contains(gamma.toUtf8()));
-            QVERIFY(!savedSettings().contains(beta.toUtf8()));
-
-            model.setCurrentIndex(1);
-            QVERIFY(!savedSettings().contains(beta.toUtf8()));
         }
-        QVERIFY(savedSettings().contains(beta.toUtf8()));
+        const auto saved = savedSettings();
+        QVERIFY(saved.contains(gamma.toUtf8()));
+        QVERIFY(!saved.contains(beta.toUtf8()));
         FolderListModel reopened;
         reopened.setRootFolder(folder);
-        QCOMPARE(reopened.path(reopened.currentIndex()), beta);
+        QCOMPARE(reopened.path(reopened.currentIndex()), gamma);
     }
     void contentUris()
     {
