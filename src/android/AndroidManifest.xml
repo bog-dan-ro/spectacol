@@ -3,7 +3,7 @@
     <!-- %%INSERT_FEATURES -->
     <application android:allowBackup="true" android:appCategory="game" android:banner="@mipmap/tv_banner" android:enableOnBackInvokedCallback="true" android:hardwareAccelerated="true" android:icon="@mipmap/ic_launcher" android:label="Spectacol" android:name="org.qtproject.qt.android.bindings.QtApplication">
         <profileable android:shell="true"/>
-        <activity android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density" android:exported="true" android:label="Spectacol" android:launchMode="singleTop" android:name="org.qtproject.qt.android.bindings.QtActivity" android:screenOrientation="fullSensor" android:theme="@style/SpectacolTheme">
+        <activity android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density" android:exported="true" android:label="Spectacol" android:launchMode="singleTop" android:name="eu.licentia.games.spectacol.SpectacolActivity" android:screenOrientation="fullSensor" android:theme="@style/SpectacolTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

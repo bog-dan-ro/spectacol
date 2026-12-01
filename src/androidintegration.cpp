@@ -22,10 +22,16 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
+#include <QFuture>
+#include <QGuiApplication>
+#include <QInputMethod>
 #include <QJniArray>
 #include <QJniEnvironment>
 #include <QJniObject>
+#include <QKeyEvent>
 #include <QMetaObject>
+#include <QPointer>
+#include <QWindow>
 #include <QtCore/private/qandroidextras_p.h>
 #include <QtCore/private/qjnihelpers_p.h>
 
@@ -154,10 +160,74 @@ private:
         return true;
     }
 };
+
+class TextInputNavigation final : public QObject
+{
+public:
+    explicit TextInputNavigation(QObject *parent) : QObject(parent)
+    {
+        qGuiApp->installEventFilter(this);
+        connect(qGuiApp, &QGuiApplication::focusObjectChanged, this, [] {
+            if (auto *window = QGuiApplication::focusWindow();
+                window && QInputMethod::queryFocusObject(Qt::ImEnabled, {}).toBool())
+                prepareEditor(window);
+        });
+    }
+
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        auto *window = QGuiApplication::focusWindow();
+        if (object != window
+            || (event->type() != QEvent::KeyPress && event->type() != QEvent::KeyRelease))
+            return false;
+
+        // Android's D-pad centre and GamepadLegacy's generated Return activate the editor.
+        const auto *keyEvent = static_cast<QKeyEvent *>(event);
+        const bool activatesEditor = keyEvent->key() == Qt::Key_Enter
+                || (keyEvent->key() == Qt::Key_Return && !keyEvent->spontaneous());
+        if (!activatesEditor || !keyEvent->text().isEmpty()
+            || !QInputMethod::queryFocusObject(Qt::ImEnabled, {}).toBool())
+            return false;
+
+        // Wait for release so the key that opens the IME can't also select a key in it.
+        auto *inputMethod = QGuiApplication::inputMethod();
+        if (event->type() == QEvent::KeyRelease && !keyEvent->isAutoRepeat()
+            && !inputMethod->isVisible())
+            showKeyboard(window);
+        return true;
+    }
+
+private:
+    void showKeyboard(QWindow *window)
+    {
+        const QPointer focusObject(QGuiApplication::focusObject());
+        prepareEditor(window).then(this, [focusObject] {
+            if (focusObject && focusObject == QGuiApplication::focusObject())
+                QGuiApplication::inputMethod()->show();
+        });
+    }
+
+    static QFuture<void> prepareEditor(QWindow *window)
+    {
+        const QJniObject view(reinterpret_cast<jobject>(window->winId()));
+        // Qt enables its native editor on the first touch. Remote and gamepad users may never tap.
+        return QNativeInterface::QAndroidApplication::runOnAndroidMainThread([view] {
+            const auto editor =
+                    view.getObjectField("m_editText", "Lorg/qtproject/qt/android/QtEditText;");
+            if (editor.isValid() && !editor.callMethod<jboolean>("isFocusableInTouchMode")) {
+                editor.callMethod<void>("setFocusableInTouchMode", true);
+                view.callMethod<void>("updateFocusedEditText");
+                editor.callMethod<jboolean>("requestFocus");
+            }
+        });
+    }
+};
 } // namespace
 void install(QObject *parent)
 {
     new IntentHandler(parent);
+    new TextInputNavigation(parent);
 }
 
 QString displayName(const QUrl &url)

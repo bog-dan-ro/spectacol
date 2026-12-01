@@ -17,7 +17,7 @@ import uuid
 import xml.etree.ElementTree as ET
 
 PACKAGE = "eu.licentia.games.spectacol"
-ACTIVITY = PACKAGE + "/org.qtproject.qt.android.bindings.QtActivity"
+ACTIVITY = PACKAGE + "/.SpectacolActivity"
 QUESTION = "Quit Spectacol?"
 BACK, DPAD_LEFT, DPAD_CENTER, ENTER = 4, 21, 23, 66
 

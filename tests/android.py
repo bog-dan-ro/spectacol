@@ -30,7 +30,7 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     package = "eu.licentia.games.spectacol"
-    activity = package + "/org.qtproject.qt.android.bindings.QtActivity"
+    activity = package + "/.SpectacolActivity"
     token = "spectacol-check-" + uuid.uuid4().hex[:12]
 
     def adb(*words, check=True):

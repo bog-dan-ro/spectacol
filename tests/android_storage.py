@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from controller import make_diagnostic
 
 PACKAGE = "eu.licentia.games.spectacol"
-ACTIVITY = PACKAGE + "/org.qtproject.qt.android.bindings.QtActivity"
+ACTIVITY = PACKAGE + "/.SpectacolActivity"
 PICKER = "com.google.android.documentsui:id/"
 
 

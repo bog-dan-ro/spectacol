@@ -7,6 +7,7 @@ Legacy.GamepadKeyNavigation {
     id: navigation
 
     property bool textInputActive: DesktopInput.visible
+    readonly property bool nativeKeyboardVisible: Qt.platform.os === "android" && Qt.inputMethod.visible
     property bool ready: false
     property bool repeating: false
     readonly property int stickDirection: {
@@ -20,10 +21,14 @@ Legacy.GamepadKeyNavigation {
         return Math.abs(y) >= Math.abs(x) ? (y < 0 ? upKey : downKey) : (x < 0 ? leftKey : rightKey);
     }
     Component.onCompleted: ready = true
+    onNativeKeyboardVisibleChanged: {
+        if (nativeKeyboardVisible)
+            stickRepeat.stop();
+    }
     onStickDirectionChanged: {
         stickRepeat.stop();
         repeating = false;
-        if (stickDirection && stickDirection !== Qt.Key_unknown) {
+        if (!nativeKeyboardVisible && stickDirection && stickDirection !== Qt.Key_unknown) {
             ZxEmulator.sendNavigationKey(stickDirection);
             stickRepeat.start();
         }

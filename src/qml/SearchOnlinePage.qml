@@ -95,6 +95,7 @@ Sheet {
                 results.positionViewAtIndex(results.currentIndex, GridView.Contain);
             }
             page.pendingIndex = -1;
+            Qt.callLater(results.loadMoreAtEnd);
         }
         function onStateChanged() {
             if (page.catalogue.errorString.length)
@@ -212,7 +213,7 @@ Sheet {
             objectName: "onlineResults"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            readonly property int columns: Math.max(1, Math.floor(width / Theme.sp(page.narrow ? 44 : 64)))
+            readonly property int columns: Math.max(1, Math.floor(width / Theme.sp(page.narrow ? 44 : 56)))
             cellWidth: width / columns
             cellHeight: cellWidth * 0.75 + Theme.sp(24)
             clip: true
@@ -221,6 +222,12 @@ Sheet {
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: Theme.reduceMotion ? 0 : 100
             ScrollBar.vertical: ScrollBar {}
+            function loadMoreAtEnd() {
+                forceLayout();
+                if (atYEnd && count > 0)
+                    page.catalogue.loadMore();
+            }
+            onAtYEndChanged: Qt.callLater(loadMoreAtEnd)
             Keys.onReturnPressed: page.openDetails(currentIndex)
             Keys.onEnterPressed: page.openDetails(currentIndex)
             Keys.onPressed: event => {
@@ -311,13 +318,6 @@ Sheet {
                 font.pixelSize: Theme.body
                 color: Theme.textMuted
             }
-        }
-        DialogButton {
-            visible: page.catalogue.hasMore
-            enabled: !page.catalogue.searching
-            text: qsTr("Load more")
-            onClicked: page.catalogue.loadMore()
-            KeyNavigation.up: results
         }
     }
 

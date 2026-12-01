@@ -172,7 +172,7 @@ def main():
             words += ['--ui-keys', ','.join(keys)]
         words += [data + '/AndroidUI.sna']
         # NEW_TASK | CLEAR_TASK also removes a document picker left by a failed run.
-        result = shell('am', 'start', '-W', '-f', '0x10008000', '-n', package + '/org.qtproject.qt.android.bindings.QtActivity',
+        result = shell('am', 'start', '-W', '-f', '0x10008000', '-n', package + '/.SpectacolActivity',
                        '--es', 'applicationArguments', shlex.join(words))
         (output / f'{scenario}-{name}-start.log').write_bytes(result.stdout + result.stderr)
         time.sleep(2 + .3*len(keys))
