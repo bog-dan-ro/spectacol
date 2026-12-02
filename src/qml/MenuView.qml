@@ -259,7 +259,10 @@ ColumnLayout {
             if (event.key === Qt.Key_Down) root.incrementCurrentIndex();
             else if (event.key === Qt.Key_Up) root.decrementCurrentIndex();
             else if (event.key === Qt.Key_Select) event.accepted = true;
-            else if (event.key === Qt.Key_Left || event.key === Qt.Key_Back) root.popMenu();
+            else if (event.key === Qt.Key_Back && Theme.television) {
+                if (!event.isAutoRepeat)
+                    mainScreen.handleBackKey();
+            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Back) root.popMenu();
             else if (event.key === Qt.Key_Right) {
                 if (menuView.currentIndex >= 0 && menuView.currentIndex < menuModel.count
                         && menuModel.get(menuView.currentIndex).modelData.children.length)

@@ -15,11 +15,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Window
 import QtGamepadLegacy
 import Spectacol
-import "private"
 
 // @scope main.qml
 
@@ -27,13 +27,32 @@ Item {
     id: onScreenKeyboard
     enabled: visible
 
-    // The keys and the space under them
-    property real keyboardHeight: grid.height + anchors.bottomMargin
-    // The system bars' space at the bottom of the window. The keyboard's own SafeArea would
-    // depend on this margin.
+    // The height needed for the keys and the bottom inset.
+    readonly property real keyboardHeight: grid.height + anchors.bottomMargin
+    property real bottomOffset: 0
+    // Use the parent's system insets, since the keyboard's margins affect its own SafeArea.
     property real bottomInset: 0
+    property real horizontalInset: 0
     property bool textInputMode: false
     readonly property bool portrait: Window.window ? Window.window.width < Window.window.height : width < height
+    readonly property bool televisionLayout: !textInputMode && Theme.television
+    readonly property bool touchLayout: !textInputMode && !televisionLayout && ZxEmulator.touchscreen
+    readonly property bool compactTouchLayout: touchLayout && fullLabels && parent !== null
+                                               && Math.min(parent.width, parent.height) < 10 * Theme.touchTarget
+    readonly property bool wrapKeywords: compactTouchLayout && portrait
+    readonly property bool shareExtendedLegendRow: televisionLayout || (touchLayout && !portrait)
+    readonly property int landscapeRowHeight: {
+        const rowHeight = Math.max(1, Math.floor(height / 10));
+        // On narrow touch screens, full legends can use up to half the screen height.
+        return compactTouchLayout ? Math.max(rowHeight, Math.min(Theme.touchTarget, Math.floor(height / 8))) : rowHeight;
+    }
+    readonly property real maxCellWidth: {
+        if (compactTouchLayout)
+            return width;
+        if (touchLayout && !portrait)
+            return Math.max(Theme.touchTarget, landscapeRowHeight * 1.4);
+        return televisionLayout || portrait || textInputMode || gamepadMode ? width : Screen.pixelDensity * 9;
+    }
     signal textKeyPressed(int key, string text)
     readonly property bool cobraMode: !textInputMode && ZxEmulator.settings.currentMachine.startsWith("CoBra")
     readonly property int cobraFlag: 0x20000000
@@ -52,9 +71,6 @@ Item {
     // Keywords and symbols on the keys, or only their letters
     readonly property bool fullLabels: !textInputMode && ZxEmulator.settings.keyboardLayout !== ZxSettings.ShortKeyboard
     readonly property int columns: cobraMode ? 12 : extendedLayout ? 14 : 10
-    readonly property bool cobraCtrlPressed: input.heldKeys.indexOf(cobraControlKey) >= 0
-    readonly property bool capsPressed: input.heldKeys.indexOf(Qt.Key_Shift) >= 0
-    readonly property bool symbolPressed: input.heldKeys.indexOf(Qt.Key_Control) >= 0
     property bool gamepadMode: false
     property bool stickyCSSS: textInputMode || gamepadMode || stickyCSSSButton.checked
     onCobraModeChanged: releasePressedKeys()
@@ -104,9 +120,11 @@ Item {
 
     anchors {
         // As low as the system bars allow
-        bottomMargin: textInputMode ? 0 : bottomInset
-        leftMargin: textInputMode || onScreenKeyboard.portrait ? 0 : Screen.pixelDensity * 2
-        rightMargin: textInputMode || onScreenKeyboard.portrait ? 0 : Screen.pixelDensity * 2
+        bottomMargin: bottomInset + (touchLayout || televisionLayout ? Theme.sp(2) : 0)
+        leftMargin: horizontalInset + (compactTouchLayout ? Theme.sp(1)
+                         : touchLayout || televisionLayout ? Theme.sp(2)
+                         : textInputMode || onScreenKeyboard.portrait ? 0 : Screen.pixelDensity * 2)
+        rightMargin: onScreenKeyboard.anchors.leftMargin
     }
 
     function releasePressedKeys(): void {
@@ -184,7 +202,7 @@ Item {
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
-        } else if (event.key === Qt.Key_Return) {
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) {
             event.accepted = true;
             if (!event.isAutoRepeat && !ZxEmulator.paused)
                 input.press("navigation", grid.model.get(grid.currentIndex).code);
@@ -194,7 +212,7 @@ Item {
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
             onScreenKeyboard.visible = false;
-        } else if (event.key === Qt.Key_Return) {
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) {
             event.accepted = true;
             if (!event.isAutoRepeat)
                 input.release("navigation", false);
@@ -339,39 +357,68 @@ Item {
         }
     }
 
-    Component {
-        id: highlightComponent
-        Rectangle {
-            id: rect
-            visible: gamepadMode
-            width: grid.cellWidth; height: grid.cellHeight
-            x: grid.currentItem ? grid.currentItem.x : 0
-            y: grid.currentItem ? grid.currentItem.y : 0
-            Behavior on x { SpringAnimation { spring: 3; damping: 0.2 } }
-            Behavior on y { SpringAnimation { spring: 3; damping: 0.2 } }
-            SequentialAnimation on color {
-                id: animation
-                running: rect.visible
-                loops: Animation.Infinite
-                ColorAnimation { from: "blue"; to: "magenta"; duration: 500 }
-                ColorAnimation { from: "magenta"; to: "blue"; duration: 500 }
-            }
+    component KeyLegend: Text {
+        property real fontHeight: height
+        color: Theme.text
+        font.weight: Font.DemiBold
+        font.pixelSize: Math.max(1, Math.min(Theme.body, Math.floor(fontHeight * 0.9)))
+        fontSizeMode: Text.Fit
+        minimumPixelSize: 1
+        textFormat: Text.PlainText
+        verticalAlignment: Text.AlignVCenter
+    }
 
+    SequentialAnimation {
+        id: selectionBlink
+        loops: Animation.Infinite
+        NumberAnimation {
+            target: grid
+            property: "selectionOpacity"
+            from: 1
+            to: 0
+            duration: 500
+        }
+        NumberAnimation {
+            target: grid
+            property: "selectionOpacity"
+            from: 0
+            to: 1
+            duration: 500
         }
     }
 
     GridView {
         id: grid
-        highlight: highlightComponent
+        property real selectionOpacity: 1
+        readonly property int blinkingTvIndex: !onScreenKeyboard.touchLayout && onScreenKeyboard.visible
+                                               && onScreenKeyboard.gamepadMode && !Theme.reduceMotion ? currentIndex : -1
+        onBlinkingTvIndexChanged: {
+            if (blinkingTvIndex >= 0) {
+                selectionBlink.restart();
+            } else {
+                selectionBlink.stop();
+                selectionOpacity = 1;
+            }
+        }
         focus: onScreenKeyboard.visible && !onScreenKeyboard.textInputMode
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
+            bottomMargin: onScreenKeyboard.bottomOffset
         }
-        cellWidth: (onScreenKeyboard.portrait || gamepadMode || textInputMode) ? Math.max(1, Math.floor(parent.width / columns)) : Math.min(parent.width / columns, Screen.pixelDensity * 9)
-        cellHeight: onScreenKeyboard.portrait && !textInputMode ? Screen.pixelDensity * 9 : cellWidth
-        width: Math.min(cellWidth * columns + ((onScreenKeyboard.portrait || gamepadMode || textInputMode) ? 0 : 8 * Screen.pixelDensity), parent.width)
-        height: cellHeight * 4 + ((onScreenKeyboard.portrait || gamepadMode || textInputMode) ? 0 : 2 * Screen.pixelDensity)
+        cellWidth: Math.max(1, Math.floor(Math.min(onScreenKeyboard.width / onScreenKeyboard.columns,
+                                                   onScreenKeyboard.maxCellWidth)))
+        cellHeight: {
+            if (onScreenKeyboard.televisionLayout || (onScreenKeyboard.touchLayout && !onScreenKeyboard.portrait))
+                return Math.min(cellWidth, onScreenKeyboard.landscapeRowHeight);
+            if (!onScreenKeyboard.touchLayout)
+                return cellWidth;
+            // Narrow portrait keys need space for two lines of keywords.
+            const targetHeight = Theme.touchTarget + (onScreenKeyboard.wrapKeywords ? Theme.sp(5) : 0);
+            return Math.max(cellWidth, Math.min(targetHeight, Math.floor(onScreenKeyboard.height / 6)));
+        }
+        width: cellWidth * onScreenKeyboard.columns
+        height: cellHeight * 4
         model: cobraMode ? cobraKeyboard : extendedLayout ? (nextMode ? nextKeyboard : plusKeyboard) : zx48Keyboard
         currentIndex: onScreenKeyboard.columns * 2 + 4
         onCurrentIndexChanged: input.release("navigation", false)
@@ -408,104 +455,123 @@ Item {
             }
         }
 
-        delegate: Rectangle {
-            id: rec
-            width: grid.cellWidth - (Screen.pixelDensity / TextSizes.scaleImage)
-            height: grid.cellHeight - (Screen.pixelDensity / TextSizes.scaleImage)
-            radius: ((onScreenKeyboard.portrait ? 1 : 2) * Screen.pixelDensity) / TextSizes.scaleImage
-            color: (code === cobraControlKey && cobraCtrlPressed) ||
-                   (code === Qt.Key_Shift && capsPressed) ||
-                   (code === Qt.Key_Control && symbolPressed) ? "blue"
-                                                           : Qt.rgba(0.5, 0.5, 0.5, 0.75);
-            Text {
-                id: letterItem
-                anchors.fill: parent
-                anchors.leftMargin: parent.radius
-                anchors.rightMargin: parent.radius
-                anchors.topMargin: onScreenKeyboard.fullLabels && keyword ? parent.height / 4 : parent.radius
-                font.family: 'Monospace'
-                font.bold: true
-                font.pixelSize: grid.cellWidth / 4.5
-                horizontalAlignment: onScreenKeyboard.fullLabels && keyword ? Text.AlignLeft : Text.AlignHCenter
-                verticalAlignment: onScreenKeyboard.fullLabels && keyword ? Text.AlignTop : Text.AlignVCenter
-                style: Text.Outline
-                styleColor: "black"
-                color: !keyword && buttonColor ? buttonColor : "white"
-                width: parent.width
-                wrapMode: Text.WordWrap
-                text: onScreenKeyboard.textInputMode ? onScreenKeyboard.textLabel(code) : letter
+        delegate: Item {
+            id: keyTile
+            required property int code
+            required property string letter
+            required property string keyword
+            required property string redsymbol
+            required property string extgreen
+            required property string extred
+            required property string buttonColor
+            readonly property bool detailed: onScreenKeyboard.fullLabels && keyword.length > 0
+            readonly property bool held: input.heldKeys.includes(code)
+            readonly property bool selected: onScreenKeyboard.gamepadMode && GridView.isCurrentItem
+
+            width: grid.cellWidth
+            height: grid.cellHeight
+
+            Rectangle {
+                id: keyFace
+                anchors.fill: keyTile
+                anchors.margins: onScreenKeyboard.compactTouchLayout ? 0 : Math.min(Theme.sp(0.5), keyTile.width / 8, keyTile.height / 8)
+                radius: onScreenKeyboard.compactTouchLayout ? 0 : Math.min(Theme.radiusSmall, width / 4, height / 4)
+                color: keyTile.held ? Qt.tint(Theme.raised, Theme.accentFill) : Theme.raised
+                border.width: keyTile.held || keyTile.selected ? Theme.focusLine : Theme.line
+                border.color: keyTile.held || keyTile.selected ? Theme.accent : Theme.outline
+
+                Item {
+                    id: legends
+                    anchors.fill: keyFace
+                    anchors.margins: Math.min(Theme.sp(onScreenKeyboard.compactTouchLayout ? 0.5 : 1), keyFace.width / 8, keyFace.height / 8)
+                    anchors.topMargin: onScreenKeyboard.touchLayout || onScreenKeyboard.televisionLayout ? Theme.line : anchors.margins
+                    anchors.bottomMargin: anchors.topMargin
+                    readonly property real secondaryHeight: {
+                        if (onScreenKeyboard.shareExtendedLegendRow)
+                            return Math.floor(height * 0.3);
+                        const fraction = onScreenKeyboard.touchLayout && !onScreenKeyboard.compactTouchLayout ? 0.22 : 0.2;
+                        return Math.floor(height * fraction);
+                    }
+                    readonly property real keywordHeight: onScreenKeyboard.wrapKeywords ? 2 * secondaryHeight : secondaryHeight
+                    readonly property real primaryHeight: height - keywordHeight
+                        - (onScreenKeyboard.shareExtendedLegendRow ? secondaryHeight : 2 * secondaryHeight)
+
+                    KeyLegend {
+                        id: inkLegend
+                        visible: keyTile.detailed && text.length > 0
+                        width: onScreenKeyboard.shareExtendedLegendRow && keyTile.extred.length ? Math.floor(legends.width * 0.55) : legends.width
+                        height: legends.secondaryHeight
+                        color: Theme.keyboardInk[keyTile.buttonColor] || Theme.success
+                        text: keyTile.extgreen
+                    }
+                    KeyLegend {
+                        id: primaryLegend
+                        y: keyTile.detailed ? legends.secondaryHeight : 0
+                        width: keyTile.detailed && keyTile.redsymbol.length ? Math.floor(legends.width * 0.4) : legends.width
+                        height: keyTile.detailed ? legends.primaryHeight : legends.height - shortcutLegend.height
+                        horizontalAlignment: keyTile.detailed ? Text.AlignLeft : Text.AlignHCenter
+                        font.weight: Font.Bold
+                        font.pixelSize: Math.max(1, Math.min(Theme.display, Math.floor(height * 0.85)))
+                        wrapMode: keyTile.detailed ? Text.NoWrap : Text.WordWrap
+                        color: !onScreenKeyboard.textInputMode && keyTile.code === Qt.Key_Control ? Theme.danger : Theme.text
+                        text: onScreenKeyboard.textInputMode ? onScreenKeyboard.textLabel(keyTile.code) : keyTile.letter
+                    }
+                    KeyLegend {
+                        visible: keyTile.detailed && text.length > 0
+                        y: primaryLegend.y
+                        x: primaryLegend.width
+                        width: legends.width - x
+                        height: legends.primaryHeight
+                        horizontalAlignment: Text.AlignRight
+                        color: Theme.danger
+                        text: keyTile.redsymbol
+                    }
+                    KeyLegend {
+                        visible: keyTile.detailed
+                        y: primaryLegend.y + legends.primaryHeight
+                        width: legends.width
+                        height: legends.keywordHeight
+                        fontHeight: legends.secondaryHeight
+                        horizontalAlignment: Text.AlignRight
+                        wrapMode: onScreenKeyboard.wrapKeywords ? Text.WordWrap : Text.NoWrap
+                        maximumLineCount: 2
+                        text: keyTile.keyword
+                    }
+                    KeyLegend {
+                        visible: keyTile.detailed && text.length > 0
+                        y: onScreenKeyboard.shareExtendedLegendRow ? 0 : legends.height - height
+                        x: onScreenKeyboard.shareExtendedLegendRow && inkLegend.visible ? Math.min(legends.width, inkLegend.width + Theme.sp(0.5)) : 0
+                        width: legends.width - x
+                        height: legends.secondaryHeight
+                        horizontalAlignment: onScreenKeyboard.shareExtendedLegendRow ? Text.AlignRight : Text.AlignLeft
+                        color: Theme.danger
+                        text: keyTile.extred
+                    }
+                    KeyLegend {
+                        id: shortcutLegend
+                        visible: onScreenKeyboard.gamepadMode && Theme.gamepadHints && text.length > 0
+                        anchors.bottom: legends.bottom
+                        width: legends.width
+                        height: visible ? legends.secondaryHeight : 0
+                        horizontalAlignment: Text.AlignRight
+                        color: Theme.textMuted
+                        text: keyTile.code === Qt.Key_Shift ? "L1" : keyTile.code === Qt.Key_Control ? "R1"
+                            : keyTile.code === Qt.Key_Enter ? "L2/R2" : ""
+                    }
+                }
             }
 
-            Text {
-                visible: onScreenKeyboard.fullLabels
-                anchors.left: parent.left
-                anchors.margins: parent.radius
-                style: Text.Outline
-                styleColor: buttonColor === "black" ? "white" : "black"
-                color: buttonColor ? buttonColor : "green"
-                font.family: 'Monospace'
-                font.bold: true
-                font.pixelSize: grid.cellWidth / 6
-                text: extgreen ? extgreen : ""
+            Rectangle {
+                // Add the extra stroke outside the key so the legends stay clear.
+                visible: keyTile.selected && !onScreenKeyboard.touchLayout
+                opacity: visible ? grid.selectionOpacity : 1
+                anchors.fill: keyFace
+                anchors.margins: -Theme.focusLine
+                radius: keyFace.radius + Theme.focusLine
+                color: "transparent"
+                border.width: 2 * Theme.focusLine
+                border.color: Theme.accent
             }
-
-            Text {
-                visible: onScreenKeyboard.fullLabels
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.rightMargin: parent.radius
-                anchors.topMargin: parent.height / 6
-                style: Text.Outline
-                styleColor: "black"
-                color: "red"
-                font.family: 'Monospace'
-                font.bold: true
-                font.pixelSize: parent.height / 6
-                text: redsymbol ? redsymbol : ""
-            }
-
-            Text {
-                visible: onScreenKeyboard.fullLabels
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.topMargin: parent.height / 6 * 3
-                style: Text.Outline
-                styleColor: "black"
-                color: "white"
-                font.family: 'Monospace'
-                font.bold: true
-                font.pixelSize: keyword && keyword.length > 1 ? grid.cellWidth / 6 : grid.cellHeight / 4
-                text: keyword ? keyword : ""
-            }
-
-            Text {
-                visible: onScreenKeyboard.fullLabels
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.leftMargin: parent.radius
-                anchors.bottomMargin: parent.radius
-                style: Text.Outline
-                styleColor: "black"
-                color: "red"
-                font.family: 'Monospace'
-                font.bold: true
-                font.pixelSize: parent.height / 6
-                text: extred ? extred : ""
-            }
-
-            Text {
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.margins: parent.radius
-                visible: (onScreenKeyboard.gamepadMode || onScreenKeyboard.textInputMode) && text.length > 0
-                text: code === Qt.Key_Shift ? "L1" : code === Qt.Key_Control ? "R1" : code === Qt.Key_Enter ? "L2/R2" : ""
-                font.pixelSize: grid.cellWidth / 7
-                font.bold: true
-                color: Theme.text
-                style: Text.Outline
-                styleColor: Theme.surface
-            }
-
         }
     }
 }

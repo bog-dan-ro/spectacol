@@ -48,6 +48,7 @@ def main():
         return shell("run-as", PACKAGE, *words, check=check)
 
     assert shell("getprop", "ro.kernel.qemu").stdout.strip() == b"1", "Use a disposable emulator"
+    television = shell("pm", "has-feature", "android.software.leanback_only").stdout.strip() == b"true"
     app_data = private("pwd").stdout.decode().strip() + "/files"
     root = app_data + "/Spectacol"
     settings = app_data + "/settings/Licentia/Spectacol.conf"
@@ -168,6 +169,29 @@ def main():
             old_snapshot = b"ZXST" + token.encode()
             (temp / "old.szx").write_bytes(old_snapshot)
 
+            if television:
+                local_snapshot = data + "/Snapshots/" + token + "/old.szx"
+                adb("push", str(temp / "old.szx"), staging)
+                private("mkdir", "-p", str(Path(local_snapshot).parent))
+                private("cp", staging, local_snapshot)
+                write_settings("[General]\nfirst_start=false\nautoSaveOnExit=false\n"
+                               f"[Android]\nlegacyDataPath={data}\n")
+                start()
+                wait_for(lambda n: n.get("class") == "android.view.SurfaceView", "The game surface")
+                assert gone("Files from Spectacol 3", 2), "Android TV offered migration at startup"
+
+                # Check the action by object name because SettingsList rows are custom controls.
+                start(["--ui-keys", "page:OptionsGeneralPage.qml,click:importOldFiles"])
+                wait_for(lambda n: label(n) == "General", "General options")
+                assert gone("Files from Spectacol 3", 2), "Android TV offered migration in General options"
+                pid = shell("pidof", PACKAGE).stdout.decode().strip()
+                log = adb("logcat", "-d", "--pid=" + pid).stdout
+                assert b'Unavailable UI item "importOldFiles"' in log, "Android TV exposed the legacy file action"
+                assert read_private(local_snapshot) == old_snapshot
+                private("test", "!", "-e", imported_snapshots + "/old.szx")
+                print("Android TV keeps legacy files and hides the migration offer", flush=True)
+                return
+
             if args.no_folder_picker:
                 activities = shell("cmd", "package", "query-activities", "--components",
                                    "-a", "android.intent.action.OPEN_DOCUMENT_TREE").stdout.decode()
@@ -192,7 +216,7 @@ def main():
                          "The focused Ask me later button")
                 shell("input", "keyevent", "KEYCODE_BACK")
                 assert gone(copy_button)
-                print("TV remote can try a direct copy, see the access error and go back", flush=True)
+                print("Direct copy reports inaccessible files and Back returns to the game", flush=True)
 
                 local_snapshot = data + "/Snapshots/" + token + "/old.szx"
                 adb("push", str(temp / "old.szx"), staging)
@@ -210,7 +234,7 @@ def main():
                 assert read_private(local_snapshot) == old_snapshot
                 shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
                 assert gone("Done")
-                print("TV copied readable old files and kept the originals", flush=True)
+                print("Direct copy imported readable files and kept the originals", flush=True)
                 return
 
             # A reinstall has neither first_start nor an old dataPath setting. Welcome closes

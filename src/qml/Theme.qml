@@ -28,9 +28,10 @@ QtObject {
     readonly property real uiScale: ZxEmulator.settings.largeUi ? 1.5 : 1.0
     readonly property bool smallScreen: Math.min(Screen.height, Screen.width) / Screen.pixelDensity < 80
     readonly property bool touchScreenUi: Qt.platform.os === "android" || Qt.platform.os === "ios" || ZxEmulator.touchscreen
+    readonly property bool television: Qt.platform.os === "android" && !ZxEmulator.settings.showOrientationChooser
     readonly property bool gamepadHints: ZxEmulator.gamepadId !== -1
     // Android TV remotes report D-pad/Select/Back keys without a Gamepad device.
-    readonly property bool remoteHints: touchScreenUi && !ZxEmulator.touchscreen && !gamepadHints
+    readonly property bool remoteHints: (television || (touchScreenUi && !ZxEmulator.touchscreen)) && !gamepadHints
     readonly property bool keyboardHints: !touchScreenUi && !gamepadHints
     readonly property bool showHintBar: !touchScreenUi || gamepadHints || remoteHints
     readonly property int headerHeight: rowHeight
@@ -70,6 +71,11 @@ QtObject {
     readonly property color padB: "#ff7b72"
     readonly property color padX: "#79b8ff"
     readonly property color padY: "#f2cc60"
+    // The Spectrum ink names on the keyboard, legible on dark keycaps.
+    readonly property var keyboardInk: ({
+        blue: padX, red: danger, magenta: "#ffa6f3", green: success,
+        cyan: accent, yellow: warning, white: text, black: textMuted
+    })
 
     // Type scale: a major third from 16 px. The platform's UI font; monospace only for code
     readonly property int caption: Math.round(13 * uiScale)

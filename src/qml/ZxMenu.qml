@@ -22,6 +22,15 @@ import Spectacol
 ZxMenuItem {
     id: zxMenu
     ZxMenuItem {
+        visible: Theme.television
+        text: qsTranslate("OptionsPeripheralsPage", "On-screen keyboard")
+        onTriggered: {
+            menuBar.showKeyboardOnClose = true;
+            menuBar.close();
+        }
+    }
+
+    ZxMenuItem {
         visible: ZxEmulator.saveSnapshotEnabled
         text: qsTr("Quick &save snapshot")
         onTriggered: {

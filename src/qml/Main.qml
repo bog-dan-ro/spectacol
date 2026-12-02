@@ -95,15 +95,29 @@ ApplicationWindow {
             closePage();
         else if (onScreen48Keyboard.visible)
             onScreen48Keyboard.visible = false;
-        else if (ZxEmulator.settings.hasStartButton || ZxEmulator.touchscreen)
+        else if (ZxEmulator.settings.hasStartButton || (ZxEmulator.touchscreen && !Theme.television))
             quitDialog.open();
         else
             menuBar.open();
     }
+
+    function handleBackKey() {
+        if (Theme.television)
+            televisionBack.restart();
+        else
+            goBack();
+    }
+
+    Timer {
+        id: televisionBack
+        interval: 250
+        onTriggered: mainScreen.goBack()
+    }
     Shortcut {
         sequences: ["Back"]
         enabled: Qt.platform.os === "android"
-        onActivated: mainScreen.goBack()
+        autoRepeat: !Theme.television
+        onActivated: mainScreen.handleBackKey()
     }
     // The UI owns the keys and the gamepad while the menu or a page is open. Kept here, not
     // in each page: one that forgot left the sticks (sendNavigationKey) dead.
@@ -215,6 +229,7 @@ ApplicationWindow {
 
     Drawer {
         id: menuBar
+        property bool showKeyboardOnClose: false
         // Our flat drawer has no rounded-corner spacer above its header.
         topPadding: SafeArea.margins.top
         bottomPadding: SafeArea.margins.bottom
@@ -225,6 +240,11 @@ ApplicationWindow {
             // restoration must finish before the new page takes focus.
             if (unsavedTapeDialog.visible)
                 return;
+            if (menuBar.showKeyboardOnClose) {
+                menuBar.showKeyboardOnClose = false;
+                mainScreen.toggleOnScreenControls(ZxEmulator.Keyboard48K, true);
+                return;
+            }
             if (pageLoader.status === Loader.Ready) {
                 if (typeof pageLoader.item.focusFiles === "function") pageLoader.item.focusFiles();
                 else pageLoader.item.forceActiveFocus(Qt.PopupFocusReason);
@@ -382,8 +402,9 @@ ApplicationWindow {
                 }
                 break;
             case Qt.Key_Back:
-                mainScreen.goBack();
                 event.accepted = true;
+                if (!Theme.television || !event.isAutoRepeat)
+                    mainScreen.handleBackKey();
                 break;
             }
             if (!event.accepted && ZxEmulator.processInputEvents) {
@@ -450,13 +471,14 @@ ApplicationWindow {
         Grid {
             id: screenButtonsGrid
             objectName: "screenControls"
-            // A row under the screen in portrait when it fits above the on-screen keyboard, else a
-            // column on the left. The keyboard is drawn on top: the buttons must stay clear of it.
+            // In portrait, place the controls below the game when the row fits above the keyboard.
+            // Otherwise use the available space on the left.
             readonly property real freeHeight: parent.height - mainScreen.keyboardSpace
             // Where ZxScreen draws the image: at the top on Android, else centred
             readonly property real imageBottom: Qt.platform.os === "android" ? zxScreen.implicitHeight
                                                                             : (zxScreen.height + zxScreen.implicitHeight) / 2
-            readonly property bool belowScreen: mainScreen.portrait && freeHeight - imageBottom >= Theme.touchTarget
+            readonly property bool belowScreen: mainScreen.portrait && parent.width >= 6 * Theme.touchTarget
+                                                && freeHeight - imageBottom >= Theme.touchTarget
             anchors.fill: parent
             anchors.topMargin: belowScreen ? imageBottom : 0
             visible: ZxEmulator.touchscreen && ZxEmulator.showControlsIcons
@@ -525,6 +547,7 @@ ApplicationWindow {
             RailButton {
                 objectName: "keyboardButton"
                 icon: "qrc:/images/keyboard-icon.svg"
+                dimmed: !onScreen48Keyboard.visible
                 Accessible.name: qsTr("Keyboard")
                 onClicked: toggleOnScreenControls(ZxEmulator.Keyboard48K, false)
             }
@@ -575,6 +598,14 @@ ApplicationWindow {
         OnScreen48Keyboard {
             id: onScreen48Keyboard
             bottomInset: mainRectangle.SafeArea.margins.bottom
+            horizontalInset: Math.max(mainRectangle.SafeArea.margins.left, mainRectangle.SafeArea.margins.right)
+            bottomOffset: {
+                if (!visible || !mainScreen.portrait || !screenButtonsGrid.visible)
+                    return 0;
+                const controlsBottom = screenButtonsGrid.y + screenButtonsGrid.implicitHeight;
+                const availableTop = Math.max(controlsBottom, screenButtonsGrid.imageBottom);
+                return Math.max(0, Math.floor((screenButtonsGrid.freeHeight - availableTop) / 2));
+            }
             opacity: ZxEmulator.settings.keyboardOpacity
             visible: false
             enabled: visible
@@ -655,6 +686,7 @@ ApplicationWindow {
     // Keep the import offer until the welcome page (or another startup page) closes.
     Connections {
         target: ZxEmulator.deviceStorage
+        enabled: !Theme.television
         function onOfferLegacyImport() {
             mainScreen.legacyImportPending = true;
             Qt.callLater(mainScreen.offerPendingLegacyImport);
