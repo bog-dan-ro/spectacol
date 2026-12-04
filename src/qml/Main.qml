@@ -555,7 +555,7 @@ ApplicationWindow {
             // Not dimmed with the others: it is used together with the on-screen keyboard.
             RailButton {
                 id: stickyCSSSButton
-                property bool checked: false
+                property bool checked: ZxEmulator.settings.stickyCSSS
                 dimmed: false
                 icon: checked ? "qrc:/images/sticky-shift-on.svg" : "qrc:/images/sticky-shift.svg"
                 Accessible.role: Accessible.CheckBox

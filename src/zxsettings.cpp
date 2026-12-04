@@ -127,7 +127,8 @@ ZxSettings::ZxSettings(ZxEmulator &emulator) : QObject(&emulator), m_zxEmulator(
         m_deadZone = std::isfinite(deadZone) ? std::clamp(deadZone, 0.0, 0.95) : 0.4;
         m_joystickPrompt = s.value("joystickPrompt", true).toBool();
         m_recreatedSpectrum = s.value("recreatedSpectrum", false).toBool();
-        m_overlappedKeboard = s.value("overlappedKeboard", true).toBool();
+        m_overlappedKeboard = s.value("overlappedKeboard", false).toBool();
+        m_stickyCSSS = s.value("stickyCSSS", false).toBool();
         s.endGroup();
 
         s.beginGroup(u"Gamepad"_s);
@@ -1095,5 +1096,19 @@ void ZxSettings::setOverlappedKeboard(bool newOverlappedKeboard)
         return;
     m_overlappedKeboard = newOverlappedKeboard;
     emit overlappedKeboardChanged();
-    QSettings().setValue(u"Peripherals/overlappedKeboard"_s, m_overlappedKeboard);
+    QSettings().setValue(u"Peripherals/overlappedKeboard"_s, newOverlappedKeboard);
+}
+
+bool ZxSettings::stickyCSSS() const
+{
+    return m_stickyCSSS;
+}
+
+void ZxSettings::setStickyCSSS(bool newStickyCSSS)
+{
+    if (m_stickyCSSS == newStickyCSSS)
+        return;
+    m_stickyCSSS = newStickyCSSS;
+    emit stickyCSSSChanged();
+    QSettings().setValue(u"Peripherals/stickyCSSS"_s, newStickyCSSS);
 }

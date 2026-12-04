@@ -44,6 +44,7 @@ class ZxSettings : public QObject
     Q_PROPERTY(bool hasStartButton READ hasStartButton NOTIFY hasStartButtonChanged)
     Q_PROPERTY(bool overlappedKeboard READ overlappedKeboard WRITE setOverlappedKeboard NOTIFY
                        overlappedKeboardChanged FINAL)
+    Q_PROPERTY(bool stickyCSSS READ stickyCSSS WRITE setStickyCSSS NOTIFY stickyCSSSChanged FINAL)
 
     // General Options
     Q_PROPERTY(int emulationSpeed READ emulationSpeed WRITE setEmulationSpeed NOTIFY
@@ -317,6 +318,9 @@ public:
     bool overlappedKeboard() const;
     void setOverlappedKeboard(bool newOverlappedKeboard);
 
+    bool stickyCSSS() const;
+    void setStickyCSSS(bool newStickyCSSS);
+
 public slots:
     inline int gamepadAction(int gamepadButton)
     {
@@ -365,6 +369,8 @@ signals:
     void messageLevelChanged(int messageLevel);
     void overlappedKeboardChanged();
 
+    void stickyCSSSChanged();
+
 private:
     ZxEmulator &m_zxEmulator;
     zxkit::BorderMargins m_borderMargins;
@@ -392,6 +398,7 @@ private:
     QStringList m_machineNames;
     std::mutex m_gamepadActionsMutex;
     bool m_overlappedKeboard = true;
+    bool m_stickyCSSS = false;
 
     // Default button actions map
     std::unordered_map<int, int> m_gamepadActions = {

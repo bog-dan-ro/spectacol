@@ -42,6 +42,11 @@ Sheet {
             onToggled: (on) => ZxEmulator.settings.overlappedKeboard = on
         }
         SettingRow {
+            label: qsTr("Sitcky CS/SS")
+            checked: ZxEmulator.settings.stickyCSSS
+            onToggled: (on) => ZxEmulator.settings.stickyCSSS = on
+        }
+        SettingRow {
             label: qsTr("Kempston joystick")
             checked: ZxEmulator.settings.kempstonJoystick
             onToggled: (on) => ZxEmulator.settings.kempstonJoystick = on
