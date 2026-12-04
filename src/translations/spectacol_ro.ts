@@ -1050,7 +1050,7 @@
     </message>
     <message>
         <source>Next</source>
-        <translation>Următorul</translation>
+        <translation>Next</translation>
     </message>
     <message>
         <source>Next registers</source>
@@ -2383,7 +2383,7 @@ Try updating your graphics driver or operating system.</source>
     </message>
     <message>
         <source>Next</source>
-        <translation>Următorul</translation>
+        <translation>Next</translation>
     </message>
     <message>
         <source>ROMs</source>
@@ -3158,7 +3158,7 @@ Try updating your graphics driver or operating system.</source>
     </message>
     <message>
         <source>Next</source>
-        <translation>Următorul</translation>
+        <translation>Next</translation>
     </message>
     <message>
         <source>Next UART devices</source>
@@ -3646,7 +3646,7 @@ Try updating your graphics driver or operating system.</source>
     </message>
     <message>
         <source>Next</source>
-        <translation>Următorul</translation>
+        <translation>Next</translation>
     </message>
     <message>
         <source>Page %1 of %2</source>
