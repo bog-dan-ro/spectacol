@@ -264,7 +264,7 @@ Item {
         id: zx48Keyboard
         // numeric row
         ListElement{ code:Qt.Key_1; letter:"1"; keyword:"EDIT"; redsymbol:"!"; extgreen:"BLUE"; extred: "DEF FN"; graphics:""; buttonColor:"blue"}
-        ListElement{ code:Qt.Key_2; letter:"2"; keyword:"CAPS LOOK"; redsymbol:"@"; extgreen:"RED"; extred: "FN"; graphics:""; buttonColor:"red"}
+        ListElement{ code:Qt.Key_2; letter:"2"; keyword:"CAPS LOCK"; redsymbol:"@"; extgreen:"RED"; extred: "FN"; graphics:""; buttonColor:"red"}
         ListElement{ code:Qt.Key_3; letter:"3"; keyword:"TRUE VIDEO"; redsymbol:"#"; extgreen:"MAGENTA"; extred: "LINE"; graphics:""; buttonColor:"magenta"}
         ListElement{ code:Qt.Key_4; letter:"4"; keyword:"INV. VIDEO"; redsymbol:"$"; extgreen:"GREEN"; extred: "OPEN #"; graphics:""; buttonColor:"green"}
         ListElement{ code:Qt.Key_5; letter:"5"; keyword:"\u2190"; redsymbol:"%"; extgreen:"CYAN"; extred: "CLOSE #"; graphics:""; buttonColor:"cyan"}
