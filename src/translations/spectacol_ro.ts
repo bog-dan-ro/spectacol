@@ -1216,6 +1216,10 @@
         <translation>„%1” a fost introdus în unitatea %2:</translation>
     </message>
     <message>
+        <source>Can&apos;t create &apos;%1&apos;.</source>
+        <translation>Nu se poate crea „%1”.</translation>
+    </message>
+    <message>
         <source>Can&apos;t insert &apos;%1&apos;: %2</source>
         <translation>„%1” nu a putut fi introdus: %2</translation>
     </message>
@@ -1226,6 +1230,14 @@
     <message>
         <source>Can&apos;t read &apos;%1&apos;: %2</source>
         <translation>„%1” nu poate fi citit: %2</translation>
+    </message>
+    <message>
+        <source>Can&apos;t save changes to drive %1: %2</source>
+        <translation>Nu se pot salva modificările pentru unitatea %1: %2</translation>
+    </message>
+    <message>
+        <source>Disk changes saved to &apos;%1&apos;.</source>
+        <translation>Modificările discului au fost salvate în „%1”.</translation>
     </message>
 </context>
 <context>
@@ -3189,6 +3201,10 @@ Try updating your graphics driver or operating system.</source>
         <translation>Scurtă</translation>
     </message>
     <message>
+        <source>Sitcky CS/SS</source>
+        <translation>Fixează CS/SS</translation>
+    </message>
+    <message>
         <source>Stick dead zone</source>
         <translation>Zona moartă a manetei</translation>
     </message>
@@ -4169,10 +4185,6 @@ Try updating your graphics driver or operating system.</source>
     <message>
         <source>Library</source>
         <translation>Bibliotecă</translation>
-    </message>
-    <message>
-        <source>Load more</source>
-        <translation>Încarcă mai multe</translation>
     </message>
     <message>
         <source>Loading title…</source>
