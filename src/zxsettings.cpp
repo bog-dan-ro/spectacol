@@ -91,11 +91,11 @@ ZxSettings::ZxSettings(ZxEmulator &emulator) : QObject(&emulator), m_zxEmulator(
                             uint16_t(std::clamp(s.value(u"borderBottom"_s, 32).toInt(), 0, 128)) };
         s.endGroup();
         s.beginGroup(u"General"_s);
-        m_hasStartButton = s.value("hasStartButton", false).toBool();
-        m_emulationSpeed = s.value("emulationSpeed", 100).toInt();
-        m_autoLoad = s.value("autoLoad", true).toBool();
-        m_detectLoaders = s.value("detectLoaders", true).toBool();
-        m_loaderAcceleration = s.value("loaderAcceleration", 1).toInt();
+        m_hasStartButton = s.value("hasStartButton", m_hasStartButton).toBool();
+        m_emulationSpeed = s.value("emulationSpeed", m_emulationSpeed).toInt();
+        m_autoLoad = s.value("autoLoad", m_autoLoad).toBool();
+        m_detectLoaders = s.value("detectLoaders", m_detectLoaders).toBool();
+        m_loaderAcceleration = s.value("loaderAcceleration", m_loaderAcceleration).toInt();
         m_savedMachineId = s.value("machine", u"128k"_s).toString().toStdString();
         if (m_savedMachineId == "cobra1_64k"sv || m_savedMachineId == "cobra1_80k"sv) {
             m_savedMachineId.erase(5, 1);
@@ -107,8 +107,8 @@ ZxSettings::ZxSettings(ZxEmulator &emulator) : QObject(&emulator), m_zxEmulator(
         s.endGroup();
 
         s.beginGroup(u"Sound"_s);
-        m_soundEnabled = s.value("soundEnabled", true).toBool();
-        m_loadingSound = s.value("loadingSound", true).toBool();
+        m_soundEnabled = s.value("soundEnabled", m_soundEnabled).toBool();
+        m_loadingSound = s.value("loadingSound", m_loadingSound).toBool();
         m_ayStereo = s.value("ayStereo", u"ACB"_s).toString();
         m_ayModel = s.value(u"ayModel"_s, u"AY8912"_s).toString();
         if (m_ayModel != u"YM2149"_s)
@@ -119,16 +119,16 @@ ZxSettings::ZxSettings(ZxEmulator &emulator) : QObject(&emulator), m_zxEmulator(
         s.endGroup();
 
         s.beginGroup(u"Peripherals"_s);
-        m_kempstonJoystick = s.value("kempstonJoystick", true).toBool();
-        m_kempstonMouse = s.value("kempstonMouse", false).toBool();
-        m_interface1 = s.value("interface1", false).toBool();
-        m_interface2 = s.value("interface2", true).toBool();
-        const double deadZone = s.value(u"deadZone"_s, 0.4).toDouble();
+        m_kempstonJoystick = s.value("kempstonJoystick", m_kempstonJoystick).toBool();
+        m_kempstonMouse = s.value("kempstonMouse", m_kempstonMouse).toBool();
+        m_interface1 = s.value("interface1", m_interface1).toBool();
+        m_interface2 = s.value("interface2", m_interface2).toBool();
+        const double deadZone = s.value(u"deadZone"_s, m_deadZone).toDouble();
         m_deadZone = std::isfinite(deadZone) ? std::clamp(deadZone, 0.0, 0.95) : 0.4;
-        m_joystickPrompt = s.value("joystickPrompt", true).toBool();
-        m_recreatedSpectrum = s.value("recreatedSpectrum", false).toBool();
-        m_overlappedKeboard = s.value("overlappedKeboard", false).toBool();
-        m_stickyCSSS = s.value("stickyCSSS", false).toBool();
+        m_joystickPrompt = s.value("joystickPrompt", m_joystickPrompt).toBool();
+        m_recreatedSpectrum = s.value("recreatedSpectrum", m_recreatedSpectrum).toBool();
+        m_overlappedKeboard = s.value("overlappedKeboard", m_overlappedKeboard).toBool();
+        m_stickyCSSS = s.value("stickyCSSS", m_stickyCSSS).toBool();
         s.endGroup();
 
         s.beginGroup(u"Gamepad"_s);

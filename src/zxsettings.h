@@ -392,12 +392,12 @@ private:
     bool m_interface1 = false;
     bool m_interface2 = true;
     bool m_joystickPrompt = true;
-    int m_loaderAcceleration = 1;
+    int m_loaderAcceleration = 2;
     bool m_recreatedSpectrum = false;
     std::vector<std::string> m_machineIds;
     QStringList m_machineNames;
     std::mutex m_gamepadActionsMutex;
-    bool m_overlappedKeboard = true;
+    bool m_overlappedKeboard = false;
     bool m_stickyCSSS = false;
 
     // Default button actions map
