@@ -19,11 +19,21 @@
 #include "audiobuffer.h"
 #include <QMediaDevices>
 #include <QAudioDevice>
+#include <QElapsedTimer>
 #include <QObject>
+#include <QTimer>
+#include <chrono>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 class QAudioSink;
+
+struct AudioRecovery
+{
+    std::optional<std::chrono::milliseconds> next(std::chrono::milliseconds played);
+    int attempts = 0;
+};
 
 class AudioOutput final : public QObject
 {
@@ -31,7 +41,6 @@ class AudioOutput final : public QObject
 public:
     explicit AudioOutput(const QAudioDevice &device = {}, QObject *parent = nullptr);
     ~AudioOutput() override;
-    // Device lifecycle stays on the owner thread; PCM never passes through it.
     void start();
     void stop();
     void setPaused(bool paused) noexcept
@@ -53,13 +62,19 @@ private:
     Q_DISABLE_COPY_MOVE(AudioOutput)
     std::shared_ptr<AudioBuffer> buffer() const;
     void publishBuffer(std::shared_ptr<AudioBuffer> next);
+    QString open();
+    void close();
+    void reopen();
+    void recover(const QString &error, std::chrono::milliseconds played);
     QMediaDevices m_devices;
     const QAudioDevice m_device;
     QByteArray m_activeDevice;
     std::shared_ptr<AudioBuffer::Control> m_control;
-    // Used only to take/publish a producer snapshot. Never held across a Qt
-    // call, destruction, or sample processing; never used by the audio callback.
     mutable std::mutex m_bufferMutex;
     std::shared_ptr<AudioBuffer> m_buffer;
     std::unique_ptr<QAudioSink> m_sink;
+    bool m_running = false;
+    AudioRecovery m_recovery;
+    QElapsedTimer m_opened;
+    QTimer m_reopenTimer;
 };

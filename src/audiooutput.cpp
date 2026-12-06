@@ -20,12 +20,28 @@
 #include <QAudioSink>
 #include <QThread>
 #include <algorithm>
+#include <array>
+
+using namespace std::chrono_literals;
+
+std::optional<std::chrono::milliseconds> AudioRecovery::next(std::chrono::milliseconds played)
+{
+    if (played >= 5s)
+        attempts = 0;
+    static constexpr std::array delays{ 0ms, 500ms, 2'000ms };
+    if (attempts >= int(delays.size()))
+        return std::nullopt;
+    return delays[std::size_t(attempts++)];
+}
 
 AudioOutput::AudioOutput(const QAudioDevice &device, QObject *parent)
     : QObject(parent), m_device(device), m_control(std::make_shared<AudioBuffer::Control>())
 {
+    m_reopenTimer.setSingleShot(true);
+    connect(&m_reopenTimer, &QTimer::timeout, this, &AudioOutput::reopen);
     connect(&m_devices, &QMediaDevices::audioOutputsChanged, this, [this] {
-        if (m_device.isNull() && QMediaDevices::defaultAudioOutput().id() != m_activeDevice)
+        if (m_running && m_device.isNull()
+            && (!m_sink || QMediaDevices::defaultAudioOutput().id() != m_activeDevice))
             start();
     });
 }
@@ -38,12 +54,20 @@ AudioOutput::~AudioOutput()
 void AudioOutput::start()
 {
     Q_ASSERT(QThread::currentThread() == thread());
-    stop();
+    m_running = true;
+    m_recovery = {};
+    m_reopenTimer.stop();
+    if (const auto error = open(); !error.isEmpty())
+        emit errorOccurred(error);
+}
+
+QString AudioOutput::open()
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+    close();
     const auto device = m_device.isNull() ? QMediaDevices::defaultAudioOutput() : m_device;
-    if (device.isNull()) {
-        emit errorOccurred(tr("No audio output device is available."));
-        return;
-    }
+    if (device.isNull())
+        return tr("No audio output device is available.");
     QAudioFormat format;
     // Float callbacks avoid an extra PCM copy on the common device path.
     for (const auto type : { QAudioFormat::Float, QAudioFormat::Int16 }) {
@@ -62,10 +86,8 @@ void AudioOutput::start()
         if (device.isFormatSupported(format))
             break;
     }
-    if (!device.isFormatSupported(format)) {
-        emit errorOccurred(tr("The audio output does not support PCM playback."));
-        return;
-    }
+    if (!device.isFormatSupported(format))
+        return tr("The audio output does not support PCM playback.");
     const auto buffer =
             std::make_shared<AudioBuffer>(format.sampleRate(), format.channelCount(), m_control);
     m_sink = std::make_unique<QAudioSink>(device, format);
@@ -73,11 +95,8 @@ void AudioOutput::start()
 #if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
     m_sink->setNativePeriodFrameCount(512);
 #endif
-    connect(m_sink.get(), &QAudioSink::stateChanged, this, [this](QtAudio::State state) {
-        if (state == QtAudio::StoppedState && m_sink && m_sink->error() != QtAudio::NoError)
-            emit errorOccurred(tr("Audio playback failed (error %1).").arg(int(m_sink->error())));
-    });
     publishBuffer(buffer);
+    m_opened.start();
     if (format.sampleFormat() == QAudioFormat::Float) {
         m_sink->start([buffer](QSpan<float> output) {
             buffer->render({ output.data(), std::size_t(output.size()) });
@@ -96,18 +115,54 @@ void AudioOutput::start()
         });
     }
     if (m_sink->error() != QtAudio::NoError) {
-        emit errorOccurred(
-                tr("Can't start the audio output (error %1).").arg(int(m_sink->error())));
-        stop();
+        const auto error = tr("Can't start the audio output (error %1).").arg(int(m_sink->error()));
+        close();
+        return error;
     }
+    // Connected once started: a failing start() is reported by the check above.
+    connect(m_sink.get(), &QAudioSink::stateChanged, this, [this](QtAudio::State state) {
+        if (state != QtAudio::StoppedState || !m_sink || m_sink->error() == QtAudio::NoError)
+            return;
+        const auto error = tr("Audio playback failed (error %1).").arg(int(m_sink->error()));
+        if (m_sink->error() == QtAudio::IOError)
+            recover(error, std::chrono::milliseconds(m_opened.elapsed()));
+        else
+            emit errorOccurred(error);
+    });
+    return {};
 }
 
 void AudioOutput::stop()
 {
     Q_ASSERT(QThread::currentThread() == thread());
+    m_running = false;
+    m_reopenTimer.stop();
+    close();
+}
+
+void AudioOutput::close()
+{
     publishBuffer({});
     // Destroying the sink joins/releases its callback before releasing the queue.
     m_sink.reset();
+}
+
+void AudioOutput::reopen()
+{
+    if (const auto error = open(); !error.isEmpty())
+        recover(error, 0ms);
+}
+
+void AudioOutput::recover(const QString &error, std::chrono::milliseconds played)
+{
+    if (const auto delay = m_recovery.next(played)) {
+        // Later, not from the sink's own signal: reopening destroys the sink.
+        m_reopenTimer.start(*delay);
+        return;
+    }
+    // Without a sink, the next change to the outputs tries again.
+    close();
+    emit errorOccurred(error);
 }
 
 void AudioOutput::write(std::span<const int16_t> samples, uint32_t rate, uint8_t channels,
