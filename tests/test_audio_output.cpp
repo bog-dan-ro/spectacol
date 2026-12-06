@@ -224,6 +224,23 @@ private slots:
         QVERIFY_EXCEPTION_THROWN(AudioBuffer(0), std::invalid_argument);
         QVERIFY_EXCEPTION_THROWN(AudioBuffer(48'000, 0), std::invalid_argument);
     }
+    void reopenAfterPlatformStop()
+    {
+        using namespace std::chrono_literals;
+        AudioRecovery recovery;
+        const auto delay = [&](std::chrono::milliseconds played) {
+            return recovery.next(played).value_or(-1ms).count();
+        };
+        // A rerouted output reopens at once, then a failing one is retried twice and reported.
+        QCOMPARE(delay(60s), 0);
+        QCOMPARE(delay(0ms), 500);
+        QCOMPARE(delay(4'999ms), 2'000);
+        QCOMPARE(delay(0ms), -1);
+        QCOMPARE(delay(1s), -1);
+        // Once it played again for a while, the next interruption starts over.
+        QCOMPARE(delay(5s), 0);
+        QCOMPARE(delay(0ms), 500);
+    }
     void realProducerAndConsumerThreads()
     {
         AudioBuffer buffer;

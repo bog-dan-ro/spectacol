@@ -29,7 +29,13 @@ def main():
         ('invalid-saved', '[%General]\nmachine=missing\n', [], 2, False),
         ('import-after-welcome', '', [], 2, True),
         ('import-without-welcome', 'first_start=false\n', [], 2, True),
+        ('welcome-second-gamepad', '', [], 2, False),
     ]
+    keys = {
+        'import-after-welcome': 'Escape',
+        # The first pad found can be another device (Android TV); the one pressed closes the page.
+        'welcome-second-gamepad': 'nav:connect:4242,nav:connect:4243,nav:ButtonB::4243',
+    }
     with tempfile.TemporaryDirectory(prefix='session-', dir=output) as temporary:
         session = Path(temporary)
 
@@ -46,8 +52,8 @@ def main():
             screenshot = output / (name + '.png')
             command = [str(args.binary.resolve()), '--quit-after', '3', '--window-size', '1280x800',
                        '--screenshot', str(snapshot), '--ui-screenshot', str(screenshot), *options]
-            if name == 'import-after-welcome':
-                command += ['--ui-keys', 'Escape']
+            if name in keys:
+                command += ['--ui-keys', keys[name]]
             env = os.environ | {'QT_QPA_PLATFORM': 'offscreen', 'XDG_CONFIG_HOME': str(config.parent),
                                 'XDG_DATA_HOME': str(home / 'share'), 'SPECTACOL_TOUCHSCREEN': '0',
                                 'LC_ALL': 'C', 'LANGUAGE': ''}
@@ -65,6 +71,8 @@ def main():
                 assert 'copy from the old folder' in text, (name, text)
             elif name == 'fresh':
                 assert 'gamepad in menus' in text, (name, text)
+            elif name == 'welcome-second-gamepad':
+                assert 'gamepad in menus' not in text and 'sinclair research' in text, (name, text)
             elif name == 'romanian-welcome':
                 assert 'meniuri' in text, (name, text)
             return name

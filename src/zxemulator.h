@@ -496,6 +496,8 @@ private:
     void stopEngine();
     void updateMediaActivity(const zxkit::MediaActivity &activity);
     void configureController();
+    // Like setGamepadId(), without telling the user: false if it is already selected.
+    bool selectGamepad(int gamepadId);
     void applyControllerState();
     void syncFastForward();
     void updateFastForwardIndicator();

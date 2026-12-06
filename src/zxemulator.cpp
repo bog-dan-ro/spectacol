@@ -675,14 +675,19 @@ ZxEmulator::ZxEmulator(QObject *parent)
 
     connect(gm, &QGamepadManager::gamepadButtonPressEvent, this,
             [this](int deviceId, QGamepadManager::GamepadButton button, double value) {
-                if (value < 0.5)
+                if (value < 0.5 || button == QGamepadManager::ButtonInvalid)
                     return;
+
+                // The pad whose button was pressed is the one in use. The first pad found
+                // can be another device (Android TV lists more than the controller), and
+                // the pages listen only to the selected pad. This runs before them: the
+                // emulator is created before the QML, so the pages see this press too.
+                selectGamepad(deviceId);
 
                 switch (button) {
                 case QGamepadManager::ButtonStart:
                     if (!m_processInputEvents)
                         return;
-                    setGamepadId(deviceId);
                     m_settings->setHasStartButton(true);
                     if (m_showControlsIcons)
                         emit showControlsIconsChanged(m_showControlsIcons = false);
@@ -691,9 +696,6 @@ ZxEmulator::ZxEmulator(QObject *parent)
                 default:
                     break;
                 }
-
-                if (deviceId != m_gamepadId || button == QGamepadManager::ButtonInvalid)
-                    return;
 
                 gamepadButtonPressEvent(button);
             });
@@ -1746,8 +1748,18 @@ void ZxEmulator::setProcessInputEvents(bool processEvents)
 
 void ZxEmulator::setGamepadId(int gamepadId)
 {
-    if (m_gamepadId == gamepadId)
+    if (!selectGamepad(gamepadId))
         return;
+    if (m_gamepadId != -1)
+        emit error(Info, tr("A new default gamepad was selected"));
+    else
+        emit error(Warning, tr("No gamepad was found, please connect a gamepad"));
+}
+
+bool ZxEmulator::selectGamepad(int gamepadId)
+{
+    if (m_gamepadId == gamepadId)
+        return false;
     {
         QSettings s;
         s.setValue("gamepadId", gamepadId);
@@ -1760,12 +1772,8 @@ void ZxEmulator::setGamepadId(int gamepadId)
     m_rzxAxisActive.fill(false);
     applyControllerState();
     m_gamepadId = gamepadId;
-    if (m_gamepadId != -1)
-        emit error(Info, tr("A new default gamepad was selected"));
-    else
-        emit error(Warning, tr("No gamepad was found, please connect a gamepad"));
-
     emit gamepadIdChanged();
+    return true;
 }
 
 QString ZxEmulator::saveFilePath(const QString &fileName)

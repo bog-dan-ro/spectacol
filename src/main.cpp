@@ -106,7 +106,7 @@ int main(int argc, char *argv[])
     parser.addOption(uiScreenshotOption);
     const QCommandLineOption uiKeysOption(
             u"ui-keys"_s,
-            u"Press keys in the window, one every 300 ms from 1 s on, e.g. F5,Down,Return (to screenshot a page); click:X:Y clicks at a window position, click:NAME clicks a named UI item, page:NAME.qml opens a page, nav:ButtonA sends a gamepad navigation tap, nav:ButtonA:1/0 holds/releases it, nav:connect:ID and nav:disconnect:ID simulate hotplug, input:TEXT commits text through the input method, down:KEY and up:KEY only press or release a key (e.g. down:Control,0,up:Control), with an optional :SCANCODE for physical keys, wait idles 300 ms."_s,
+            u"Press keys in the window, one every 300 ms from 1 s on, e.g. F5,Down,Return (to screenshot a page); click:X:Y clicks at a window position, click:NAME clicks a named UI item, page:NAME.qml opens a page, nav:ButtonA sends a gamepad navigation tap, nav:ButtonA:1/0 holds/releases it, nav:ButtonA::ID or nav:ButtonA:1:ID sends it from the pad ID, nav:connect:ID and nav:disconnect:ID simulate hotplug, input:TEXT commits text through the input method, down:KEY and up:KEY only press or release a key (e.g. down:Control,0,up:Control), with an optional :SCANCODE for physical keys, wait idles 300 ms."_s,
             u"keys"_s);
     parser.addOption(windowSizeOption);
     parser.addOption(uiKeysOption);
@@ -138,6 +138,10 @@ int main(int argc, char *argv[])
 #endif
         return GraphicsBackend::showError(graphics.error);
     }
+
+    // Before the QML: the emulator must see each gamepad press before the pages'
+    // Gamepad objects, because the press can change which pad they listen to.
+    ZxEmulator::instance();
 
     QQmlApplicationEngine engine;
 #if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
@@ -295,15 +299,19 @@ int main(int argc, char *argv[])
                 const int button = meta.enumerator(meta.indexOfEnumerator("GamepadButton"))
                                            .keyToValue(name.constData(), &buttonOk);
                 const double value = parts.value(2).toDouble(&valueOk);
+                // An optional fourth field names the pad, otherwise the selected one sends it.
+                bool deviceOk = false;
+                const int sender = parts.value(3).toInt(&deviceOk);
                 if (!buttonOk && !(axisOk && valueOk)) {
                     qWarning() << "Unknown navigation event" << keys[i];
                     continue;
                 }
                 QTimer::singleShot(
                         std::chrono::milliseconds(1000 + 300 * i), Qt::PreciseTimer, &app,
-                        [buttonOk, button, axis, valueOk, value] {
+                        [buttonOk, button, axis, valueOk, value, deviceOk, sender] {
                             auto *manager = QGamepadManager::instance();
-                            const int device = ZxEmulator::instance().gamepadId();
+                            const int device =
+                                    deviceOk ? sender : ZxEmulator::instance().gamepadId();
                             if (buttonOk) {
                                 if (valueOk && value <= 0) {
                                     manager->gamepadButtonReleaseEvent(
