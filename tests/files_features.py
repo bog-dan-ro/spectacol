@@ -55,6 +55,7 @@ def main():
 
     def run(name, keys, *, size='1280x800', trainer=False, folder=False, extra='', source=True, home=None,
             desktop_browser=False):
+        reset_config = desktop_browser and home is None
         home = home or output / name
         config = home / 'config/Licentia'
         config.mkdir(parents=True, exist_ok=True)
@@ -66,7 +67,7 @@ def main():
             browse_folder.mkdir(exist_ok=True)
             extra += f'[FileBrowser]\npath={browse_folder}\n'
         conf = config / 'Spectacol.conf'
-        if desktop_browser or not conf.exists():
+        if reset_config or not conf.exists():
             conf.write_text(f'[General]\nfirst_start=false\nautoSaveOnExit=false\ndataPath={data}\n'
                             f'[Peripherals]\njoystickPrompt=false\n[Ui]\nmode=2\n{extra}')
         game = browse_folder / 'Feature Game.sna'
@@ -192,10 +193,13 @@ def main():
             snapshot, *_ = run(name, BROWSER + ['F2', 'click:filesSearch', 'input:another', 'Return', 'point:0:down:200:217', 'point:0:up:200:217'])
             assert read_snapshot(snapshot)[0][0x5001] == 0x99
         elif name == 'browser-persistence':
-            _, _, conf, home = run(name, BROWSER + ['F2', 'Down', pad('B')])
-            assert '[FileSelections]' in conf.read_text(), conf.read_text()
-            _, text, *_ = run(name + '-restart', BROWSER, home=home)
-            assert 'list' in text and 'feature game' in text, text
+            browse = ['F6', 'wait']
+            keys = browse + ['F2', 'End', 'Esc'] + browse + ['Return']
+            snapshot, _, _, home = run(name, keys, source=False, desktop_browser=True)
+            assert read_snapshot(snapshot)[0][0x5001] == 0x55, 'Expected Last Game after reopening the browser'
+            snapshot, *_ = run(name + '-restart', browse + ['F2', 'F2', 'Return'],
+                               source=False, home=home, desktop_browser=True)
+            assert read_snapshot(snapshot)[0][0x5001] == 0x55, 'Expected Last Game after restarting Spectacol'
         elif name == 'symbols-import-jump':
             _, text, *_ = run(name, SYMBOLS + ['click:importSymbols', 'input:{SYMBOLS}', 'Return',
                                                pad('Y'), 'input:MainLoop', 'Return', pad('A')])

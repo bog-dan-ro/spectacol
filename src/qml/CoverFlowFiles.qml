@@ -48,8 +48,10 @@ FocusScope
         property int mode: 0
     }
     function focusFiles() {
-        if (viewMode === 0) filesView.forceActiveFocus();
-        else compactView.forceActiveFocus();
+        const view = fileList.viewMode === 0 ? filesView : compactView;
+        // The views can initialize after the model restores its selection.
+        view.currentIndex = filesModel.currentIndex;
+        view.forceActiveFocus();
     }
     function openRow(row: int) {
         if (!filesModel.path(row)) return;
@@ -272,9 +274,6 @@ FocusScope
         activeFocusOnTab: true
         model: visible ? filesModel : null
         onCurrentIndexChanged: if (visible && activeFocus) filesModel.currentIndex = currentIndex
-        // Follow the model's remembered index for each folder. This is not a binding
-        // because tapping a cover, copy and remove assign currentIndex directly.
-        Component.onCompleted: currentIndex = filesModel.currentIndex
         Connections {
             target: filesModel
             function onCurrentIndexChanged() {

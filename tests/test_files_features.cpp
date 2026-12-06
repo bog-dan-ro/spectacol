@@ -323,6 +323,23 @@ private slots:
         reopened.setRootFolder(folder);
         QCOMPARE(reopened.path(reopened.currentIndex()), gamma);
     }
+    void folderSelectionFollowsRename()
+    {
+        const auto alpha = write(u"selectionRename/Alpha.tap"_s, "1234"_ba);
+        write(u"selectionRename/Beta.tap"_s, "1234"_ba);
+        const auto folder = QFileInfo(alpha).absolutePath();
+        const auto renamed = QDir(folder).filePath(u"Zulu.tap"_s);
+        {
+            FolderListModel model;
+            model.setRootFolder(folder);
+            model.setCurrentIndex(0);
+            QVERIFY(model.renameEntry(alpha, u"Zulu.tap"_s).isEmpty());
+            QCOMPARE(model.path(model.currentIndex()), renamed);
+        }
+        FolderListModel reopened;
+        reopened.setRootFolder(folder);
+        QCOMPARE(reopened.path(reopened.currentIndex()), renamed);
+    }
     void contentUris()
     {
         QCOMPARE(ContentUri::mediaFileName(u"auld.szx (1)"_s), u"auld (1).szx"_s);

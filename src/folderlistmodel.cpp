@@ -275,7 +275,9 @@ QString FolderListModel::renameEntry(const QString &path, const QString &newName
     QString error;
     const auto renamed = StorageFiles::rename(path, name, error);
     if (!renamed.isEmpty()) {
-        QSettings().setValue(selectionKey(), renamed);
+        const auto key = selectionKey();
+        m_pendingSelections.remove(key);
+        QSettings().setValue(key, renamed);
         refresh();
     }
     return error;
