@@ -706,6 +706,20 @@ void ZxSettings::setScreenOrientation(int orientation)
 #endif
 }
 
+bool ZxSettings::useFullDisplay() const
+{
+    return QSettings{}.value(u"Screen/useFullDisplay"_s, false).toBool();
+}
+
+void ZxSettings::setUseFullDisplay(bool useFullDisplay)
+{
+    if (this->useFullDisplay() == useFullDisplay)
+        return;
+
+    QSettings{}.setValue(u"Screen/useFullDisplay"_s, useFullDisplay);
+    emit useFullDisplayChanged(useFullDisplay);
+}
+
 ZxSettings::FillMode ZxSettings::fillMode() const
 {
     QSettings s;

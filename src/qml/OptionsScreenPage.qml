@@ -68,6 +68,14 @@ Sheet {
             onActivated: index => page.settings.screenOrientation = index
         }
         SettingRow {
+            objectName: "useFullDisplay"
+            visible: Qt.platform.os === "android" && !Theme.television
+            label: qsTr("Use full display")
+            description: qsTr("Extend the game image into display cutouts and system bar areas")
+            checked: page.settings.useFullDisplay
+            onToggled: checked => page.settings.useFullDisplay = checked
+        }
+        SettingRow {
             objectName: "smoothScaling"
             label: qsTr("Smooth scaling")
             checked: page.settings.smoothScaling

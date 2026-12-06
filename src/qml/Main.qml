@@ -432,11 +432,20 @@ ApplicationWindow {
             }
         }
 
-        Item {
+        Rectangle {
+            id: gameViewport
+            // Only the video can extend into the window's safe area padding.
+            readonly property bool useFullDisplay: Qt.platform.os === "android" && !Theme.television
+                                                   && mainScreen.visibility === Window.FullScreen
+                                                   && ZxEmulator.settings.useFullDisplay
+            color: useFullDisplay ? mainRectangle.color : "transparent"
             anchors.fill: parent
-            anchors.leftMargin: (ZxEmulator.settings.leftMargin && mainScreen.height < mainScreen.width) ? 10 * Screen.pixelDensity : 0
-            anchors.rightMargin: mainScreen.dockWidth
-            anchors.bottomMargin: mainScreen.keyboardHeight
+            anchors.leftMargin: ZxEmulator.settings.leftMargin && !mainScreen.portrait
+                                ? 10 * Screen.pixelDensity : (useFullDisplay ? -mainScreen.SafeArea.margins.left : 0)
+            anchors.topMargin: useFullDisplay ? -mainScreen.SafeArea.margins.top : 0
+            anchors.rightMargin: mainScreen.dockWidth - (useFullDisplay ? mainScreen.SafeArea.margins.right : 0)
+            anchors.bottomMargin: useFullDisplay && mainScreen.keyboardHeight === 0
+                                  ? -mainScreen.SafeArea.margins.bottom : mainScreen.keyboardHeight
 
             ZxScreen {
                 id: zxScreen
@@ -475,8 +484,9 @@ ApplicationWindow {
             // Otherwise use the available space on the left.
             readonly property real freeHeight: parent.height - mainScreen.keyboardSpace
             // Where ZxScreen draws the image: at the top on Android, else centred
-            readonly property real imageBottom: Qt.platform.os === "android" ? zxScreen.implicitHeight
-                                                                            : (zxScreen.height + zxScreen.implicitHeight) / 2
+            readonly property real imageBottom: Qt.platform.os === "android"
+                                                ? Math.max(0, gameViewport.y + zxScreen.implicitHeight)
+                                                : (zxScreen.height + zxScreen.implicitHeight) / 2
             readonly property bool belowScreen: mainScreen.portrait && parent.width >= 6 * Theme.touchTarget
                                                 && freeHeight - imageBottom >= Theme.touchTarget
             anchors.fill: parent

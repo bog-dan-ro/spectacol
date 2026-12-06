@@ -70,6 +70,8 @@ class ZxSettings : public QObject
     Q_PROPERTY(bool showOrientationChooser READ showOrientationChooser CONSTANT)
     Q_PROPERTY(int screenOrientation READ screenOrientation WRITE setScreenOrientation NOTIFY
                        screenOrientationChanged)
+    Q_PROPERTY(bool useFullDisplay READ useFullDisplay WRITE setUseFullDisplay NOTIFY
+                       useFullDisplayChanged)
     Q_PROPERTY(FillMode fillMode READ fillMode WRITE setFillMode NOTIFY fillModeChanged)
     Q_PROPERTY(bool smoothScaling READ smoothScaling WRITE setSmoothScaling NOTIFY
                        smoothScalingChanged)
@@ -277,6 +279,9 @@ public:
     int screenOrientation() const;
     void setScreenOrientation(int orientation);
 
+    bool useFullDisplay() const;
+    void setUseFullDisplay(bool useFullDisplay);
+
     FillMode fillMode() const;
     void setFillMode(FillMode fill);
 
@@ -358,6 +363,7 @@ signals:
     void settingsCurrentChanged();
     void hasStartButtonChanged(bool hasStartButton);
     void screenOrientationChanged(int currentOrientation);
+    void useFullDisplayChanged(bool useFullDisplay);
     void fillModeChanged(ZxSettings::FillMode fillMode);
     void smoothScalingChanged(bool smoothScaling);
     void swipe4menuChanged(bool swipe4menu);

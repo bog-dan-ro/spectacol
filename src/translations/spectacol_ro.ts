@@ -3256,6 +3256,10 @@ Try updating your graphics driver or operating system.</source>
         <translation>Modifică</translation>
     </message>
     <message>
+        <source>Extend the game image into display cutouts and system bar areas</source>
+        <translation>Extinde imaginea jocului în zona decupajelor ecranului și a barelor de sistem</translation>
+    </message>
+    <message>
         <source>Fill mode</source>
         <translation>Mod de umplere</translation>
     </message>
@@ -3310,6 +3314,10 @@ Try updating your graphics driver or operating system.</source>
     <message>
         <source>Stretch</source>
         <translation>Întindere</translation>
+    </message>
+    <message>
+        <source>Use full display</source>
+        <translation>Folosește tot ecranul</translation>
     </message>
     <message>
         <source>Use Left and Right to preview each filter</source>
