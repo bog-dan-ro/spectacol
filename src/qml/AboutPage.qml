@@ -210,7 +210,7 @@ Sheet {
                         Mapping { button: "X"; action: qsTr("On-screen number keys") }
                         Mapping { button: "Y"; action: qsTr("On-screen 48K keyboard") }
                         Mapping { button: "L2"; action: qsTr("Quick save snapshot") }
-                        Mapping { button: "R2"; action: qsTr("Quick load snapshot") }
+                        Mapping { button: "R3"; action: qsTr("Joystick Type") }
                     }
                 }
             }

@@ -2658,6 +2658,10 @@ void ZxEmulator::gamepadButtonReleaseEvent(QGamepadManager::GamepadButton button
         if (!m_paused)
             quickLoadSnapshot();
         break;
+    case ZxSettings::ConfigureJoystickType:
+        if (!m_paused)
+            emit configureJoystick();
+        break;
     }
 }
 

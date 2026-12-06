@@ -92,6 +92,10 @@ Sheet {
         {
             code: ZxSettings.QuickLoadSnapshot,
             name: qsTr("Quick load")
+        },
+        {
+            code: ZxSettings.ConfigureJoystickType,
+            name: qsTr("Joystick Type")
         }
     ].concat(keyChoices)
     readonly property var controllerButtons: [

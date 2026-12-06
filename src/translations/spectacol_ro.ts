@@ -68,6 +68,10 @@
         <translation>Ajutor</translation>
     </message>
     <message>
+        <source>Joystick Type</source>
+        <translation>Tip Joystick</translation>
+    </message>
+    <message>
         <source>Joystick directions</source>
         <translation>Direcțiile joystickului</translation>
     </message>
@@ -94,10 +98,6 @@
     <message>
         <source>Opens the menu</source>
         <translation>Deschide meniul</translation>
-    </message>
-    <message>
-        <source>Quick load snapshot</source>
-        <translation>Încarcă rapid un instantaneu</translation>
     </message>
     <message>
         <source>Quick save snapshot</source>
@@ -748,6 +748,10 @@
     <message>
         <source>Joystick / mapped fire</source>
         <translation>Joystick / buton de foc configurat</translation>
+    </message>
+    <message>
+        <source>Joystick Type</source>
+        <translation>Tip Joystick</translation>
     </message>
     <message>
         <source>Left</source>

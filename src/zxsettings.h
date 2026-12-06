@@ -203,7 +203,8 @@ public:
         TogglePause,
         QuickSaveSnapshot,
         QuickLoadSnapshot,
-        ToggleEmulationSpeed
+        ToggleEmulationSpeed,
+        ConfigureJoystickType
     };
     Q_ENUM(Actions)
 
@@ -368,7 +369,6 @@ signals:
     void controlsAppearanceChanged();
     void messageLevelChanged(int messageLevel);
     void overlappedKeboardChanged();
-
     void stickyCSSSChanged();
 
 private:
@@ -405,5 +405,6 @@ private:
         { QGamepadManager::ButtonX, ToggleKeyboard },
         { QGamepadManager::ButtonY, ToggleCursorJoystick },
         { QGamepadManager::ButtonL2, QuickSaveSnapshot },
+        { QGamepadManager::ButtonR3, ConfigureJoystickType },
     };
 };
