@@ -387,16 +387,45 @@ Item {
         }
     }
 
+    SequentialAnimation {
+        id: selectionBlinkColor
+        loops: Animation.Infinite
+        ColorAnimation {
+            target: grid
+            property: "selectionColor"
+            from: "blue"
+            to: "yellow"
+            duration: 500
+        }
+        ColorAnimation {
+            target: grid
+            property: "selectionColor"
+            from: "yellow"
+            to: "red"
+            duration: 500
+        }
+        ColorAnimation {
+            target: grid
+            property: "selectionColor"
+            from: "red"
+            to: "blue"
+            duration: 500
+        }
+    }
+
     GridView {
         id: grid
         property real selectionOpacity: 1
+        property color selectionColor: Qt.blue
         readonly property int blinkingTvIndex: !onScreenKeyboard.touchLayout && onScreenKeyboard.visible
                                                && onScreenKeyboard.gamepadMode && !Theme.reduceMotion ? currentIndex : -1
         onBlinkingTvIndexChanged: {
             if (blinkingTvIndex >= 0) {
                 selectionBlink.restart();
+                selectionBlinkColor.restart();
             } else {
                 selectionBlink.stop();
+                selectionBlinkColor.stop()
                 selectionOpacity = 1;
             }
         }
@@ -478,7 +507,7 @@ Item {
                 radius: onScreenKeyboard.compactTouchLayout ? 0 : Math.min(Theme.radiusSmall, width / 4, height / 4)
                 color: keyTile.held ? Qt.tint(Theme.raised, Theme.accentFill) : Theme.raised
                 border.width: keyTile.held || keyTile.selected ? Theme.focusLine : Theme.line
-                border.color: keyTile.held || keyTile.selected ? Theme.accent : Theme.outline
+                border.color: keyTile.held || keyTile.selected ? grid.selectionColor : Theme.outline
 
                 Item {
                     id: legends
@@ -569,8 +598,8 @@ Item {
                 anchors.margins: -Theme.focusLine
                 radius: keyFace.radius + Theme.focusLine
                 color: "transparent"
-                border.width: 2 * Theme.focusLine
-                border.color: Theme.accent
+                border.width: 3 * Theme.focusLine
+                border.color: grid.selectionColor
             }
         }
     }
