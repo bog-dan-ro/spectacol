@@ -72,7 +72,57 @@ class DesktopInputTest : public QObject
         QCoreApplication::processEvents();
     }
 
+    static void moveStick(QGamepadManager::GamepadAxis axis, double value)
+    {
+        QGamepadManager::instance()->gamepadAxisEvent(4242, axis, value);
+        QCoreApplication::processEvents();
+    }
+
 private slots:
+    void stickNavigationHysteresis()
+    {
+        QQmlEngine engine;
+        engine.addImportPath(QCoreApplication::applicationDirPath() + u"/../qml"_s);
+        QQmlComponent component(&engine);
+        component.loadFromModule(u"DesktopInputTest"_s, u"DesktopInputWindow"_s);
+        QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+        std::unique_ptr<QObject> root(component.create());
+        auto *window = qobject_cast<QQuickWindow *>(root.get());
+        QVERIFY(window);
+        window->requestActivate();
+        if (QGuiApplication::platformName() == u"wayland"_s)
+            QWindowSystemInterface::handleFocusWindowChanged(window);
+        QTRY_COMPARE(qGuiApp->applicationState(), Qt::ApplicationActive);
+        auto *emulator =
+                engine.singletonInstance<QObject *>(u"DesktopInputTest"_s, u"ZxEmulator"_s);
+        QVERIFY(emulator);
+        const auto keys = [emulator] {
+            return emulator->property("navigationKeys").value<QList<int>>();
+        };
+
+        // Without a deadzone the stick wavers around the threshold: one key.
+        for (const double value : { 0.3, 0.51, 0.49, 0.52, 0.4, 0.6 })
+            moveStick(QGamepadManager::AxisLeftY, value);
+        QCOMPARE(keys(), QList<int>{ Qt::Key_Down });
+        moveStick(QGamepadManager::AxisLeftY, 0.2);
+        moveStick(QGamepadManager::AxisLeftY, -0.7);
+        QCOMPARE(keys(), (QList<int>{ Qt::Key_Down, Qt::Key_Up }));
+
+        // A diagonal keeps the axis it leaned on, turning to the other one moves again.
+        moveStick(QGamepadManager::AxisLeftY, 0);
+        moveStick(QGamepadManager::AxisLeftX, 0.6);
+        moveStick(QGamepadManager::AxisLeftY, 0.7);
+        moveStick(QGamepadManager::AxisLeftY, 0.55);
+        QCOMPARE(keys(), (QList<int>{ Qt::Key_Down, Qt::Key_Up, Qt::Key_Right }));
+        moveStick(QGamepadManager::AxisLeftX, 0.2);
+        QCOMPARE(keys(), (QList<int>{ Qt::Key_Down, Qt::Key_Up, Qt::Key_Right, Qt::Key_Down }));
+        moveStick(QGamepadManager::AxisLeftY, 0);
+        moveStick(QGamepadManager::AxisLeftX, 0);
+        auto *navigation = root->findChild<QObject *>(u"navigation"_s);
+        QVERIFY(navigation);
+        QCOMPARE(navigation->property("stickDirection").toInt(), 0);
+    }
+
     void linuxKeyboardDetection()
     {
 #ifndef Q_OS_LINUX

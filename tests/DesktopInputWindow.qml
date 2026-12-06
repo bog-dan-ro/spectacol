@@ -51,6 +51,7 @@ ApplicationWindow {
         text: "Other"
     }
     GamepadNavigation {
+        objectName: "navigation"
         textInputActive: window.inputPanelVisible
         gamepad: Gamepad { deviceId: 4242 }
         buttonAKey: Qt.Key_Return
