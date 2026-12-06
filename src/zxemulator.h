@@ -485,7 +485,6 @@ signals:
     void toggleOnScreenControls(ZxEmulator::ControlType type);
     void error(ZxEmulator::ErrorLevel level, const QString &message);
     void uiIconUpdate(ZxEmulator::UiItemType item, ZxEmulator::UiState state);
-    /// The tape moved to another block (it plays, or a block was loaded)
     void tapeBlockChanged(int block);
     void configureJoystick();
     void showControlsIconsChanged(bool showControlsIcons);
@@ -496,7 +495,6 @@ private:
     void stopEngine();
     void updateMediaActivity(const zxkit::MediaActivity &activity);
     void configureController();
-    // Like setGamepadId(), without telling the user: false if it is already selected.
     bool selectGamepad(int gamepadId);
     void applyControllerState();
     void syncFastForward();

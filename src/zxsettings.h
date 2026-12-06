@@ -405,6 +405,5 @@ private:
         { QGamepadManager::ButtonX, ToggleKeyboard },
         { QGamepadManager::ButtonY, ToggleCursorJoystick },
         { QGamepadManager::ButtonL2, QuickSaveSnapshot },
-        { QGamepadManager::ButtonR2, QuickLoadSnapshot }
     };
 };
