@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(Spectacol
-    VERSION 5.0.1.3
+    VERSION 5.1.0.1
     LANGUAGES CXX
 )
 
