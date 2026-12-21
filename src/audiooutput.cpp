@@ -18,6 +18,7 @@
 
 #include <QAudioDevice>
 #include <QAudioSink>
+#include <QPointer>
 #include <QThread>
 #include <algorithm>
 #include <array>
@@ -39,11 +40,14 @@ AudioOutput::AudioOutput(const QAudioDevice &device, QObject *parent)
 {
     m_reopenTimer.setSingleShot(true);
     connect(&m_reopenTimer, &QTimer::timeout, this, &AudioOutput::reopen);
-    connect(&m_devices, &QMediaDevices::audioOutputsChanged, this, [this] {
-        if (m_running && m_device.isNull()
-            && (!m_sink || QMediaDevices::defaultAudioOutput().id() != m_activeDevice))
-            start();
-    });
+    connect(
+            &m_devices, &QMediaDevices::audioOutputsChanged, this,
+            [this] {
+                if (m_running && m_device.isNull()
+                    && (!m_sink || QMediaDevices::defaultAudioOutput().id() != m_activeDevice))
+                    start();
+            },
+            Qt::QueuedConnection);
 }
 
 AudioOutput::~AudioOutput()
@@ -57,8 +61,7 @@ void AudioOutput::start()
     m_running = true;
     m_recovery = {};
     m_reopenTimer.stop();
-    if (const auto error = open(); !error.isEmpty())
-        emit errorOccurred(error);
+    reopen();
 }
 
 QString AudioOutput::open()
@@ -95,6 +98,22 @@ QString AudioOutput::open()
 #if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
     m_sink->setNativePeriodFrameCount(512);
 #endif
+    // Let Qt finish processing a stop before recovery can destroy its sink.
+    connect(
+            m_sink.get(), &QAudioSink::stateChanged, this,
+            [this, sink = QPointer(m_sink.get())](QtAudio::State state) {
+                if (state != QtAudio::StoppedState || !sink || sink->state() != state)
+                    return;
+                const auto sinkError = sink->error();
+                if (sinkError == QtAudio::NoError)
+                    return;
+                const auto error = tr("Audio playback failed (error %1).").arg(int(sinkError));
+                if (sinkError == QtAudio::IOError)
+                    recover(error, std::chrono::milliseconds(m_opened.elapsed()));
+                else
+                    emit errorOccurred(error);
+            },
+            Qt::QueuedConnection);
     publishBuffer(buffer);
     m_opened.start();
     if (format.sampleFormat() == QAudioFormat::Float) {
@@ -119,16 +138,6 @@ QString AudioOutput::open()
         close();
         return error;
     }
-    // Connected once started: a failing start() is reported by the check above.
-    connect(m_sink.get(), &QAudioSink::stateChanged, this, [this](QtAudio::State state) {
-        if (state != QtAudio::StoppedState || !m_sink || m_sink->error() == QtAudio::NoError)
-            return;
-        const auto error = tr("Audio playback failed (error %1).").arg(int(m_sink->error()));
-        if (m_sink->error() == QtAudio::IOError)
-            recover(error, std::chrono::milliseconds(m_opened.elapsed()));
-        else
-            emit errorOccurred(error);
-    });
     return {};
 }
 
@@ -156,7 +165,6 @@ void AudioOutput::reopen()
 void AudioOutput::recover(const QString &error, std::chrono::milliseconds played)
 {
     if (const auto delay = m_recovery.next(played)) {
-        // Later, not from the sink's own signal: reopening destroys the sink.
         m_reopenTimer.start(*delay);
         return;
     }
