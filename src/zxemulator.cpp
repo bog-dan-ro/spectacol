@@ -148,6 +148,13 @@ QString saveTimestamp()
     return QDateTime::currentDateTime().toString(u"yyyy-MM-dd_hh_mm_ss_zzz"_s);
 }
 
+QString stripOldTimestamps(QString base)
+{
+    static const QRegularExpression re{uR"(\.\d{4}-\d{2}-\d{2}_\d{2}_\d{2}_\d{2}_\d{3})"_s};
+    base.replace(re, "");
+    return base;
+}
+
 struct MappedZxKeys
 {
     std::optional<zxkit::ZxKey> primary;
@@ -2162,7 +2169,7 @@ void ZxEmulator::quickSaveSnapshot()
     if (m_loadedFileName.isEmpty())
         return;
 
-    const QString base = saveName(m_loadedFileName, u"Snapshot"_s);
+    QString base = stripOldTimestamps(saveName(m_loadedFileName, u"Snapshot"_s));
     const QString name = base + u'/' + base + u'.' + saveTimestamp() + u".szx"_s;
     save(QDir(snapshotsPath()).filePath(name));
 }
