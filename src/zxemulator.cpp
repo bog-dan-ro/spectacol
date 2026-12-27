@@ -39,6 +39,7 @@
 
 #include "audiooutput.h"
 #include "contenturi.h"
+#include "medianame.h"
 #include "storagefiles.h"
 #include <QBuffer>
 #include <QDateTime>
@@ -146,13 +147,6 @@ QString saveName(QString name, const QString &fallback)
 QString saveTimestamp()
 {
     return QDateTime::currentDateTime().toString(u"yyyy-MM-dd_hh_mm_ss_zzz"_s);
-}
-
-QString stripOldTimestamps(QString base)
-{
-    static const QRegularExpression re{uR"(\.\d{4}-\d{2}-\d{2}_\d{2}_\d{2}_\d{2}_\d{3})"_s};
-    base.replace(re, "");
-    return base;
 }
 
 struct MappedZxKeys
@@ -1890,9 +1884,8 @@ QString ZxEmulator::savesPath() const
 
 QString ZxEmulator::recordingFilePath() const
 {
-    return QDir(recordingsPath())
-            .filePath(saveName(m_loadedFileName, u"Generic"_s) + u'.' + saveTimestamp()
-                      + u".rzx"_s);
+    const QString base = saveName(stripSaveTimestamps(m_loadedFileName), u"Generic"_s);
+    return QDir(recordingsPath()).filePath(base + u'.' + saveTimestamp() + u".rzx"_s);
 }
 
 QString ZxEmulator::tapeFileName(const QString &programName) const
@@ -2169,7 +2162,7 @@ void ZxEmulator::quickSaveSnapshot()
     if (m_loadedFileName.isEmpty())
         return;
 
-    QString base = stripOldTimestamps(saveName(m_loadedFileName, u"Snapshot"_s));
+    const QString base = saveName(stripSaveTimestamps(m_loadedFileName), u"Snapshot"_s);
     const QString name = base + u'/' + base + u'.' + saveTimestamp() + u".szx"_s;
     save(QDir(snapshotsPath()).filePath(name));
 }

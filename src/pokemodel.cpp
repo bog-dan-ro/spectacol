@@ -17,6 +17,7 @@
 
 #include "pokemodel.h"
 #include "contenturi.h"
+#include "medianame.h"
 #ifdef Q_OS_ANDROID
 #include "androidintegration.h"
 #endif
@@ -327,9 +328,20 @@ void PokeModel::discover()
     if (m_game.isEmpty())
         return;
     const auto baseName = QFileInfo(m_gameName).completeBaseName();
-    const auto matches = [&baseName](const QFileInfo &file) {
-        return file.suffix().compare(u"pok"_s, Qt::CaseInsensitive) == 0
-                && file.completeBaseName().compare(baseName, Qt::CaseInsensitive) == 0;
+    const auto gameName = stripSaveTimestamps(baseName);
+    QString fallbackPath;
+    const auto findMatch = [&](const QFileInfo &file, const QString &path) {
+        if (file.suffix().compare(u"pok"_s, Qt::CaseInsensitive) != 0)
+            return false;
+        const auto candidate = file.completeBaseName();
+        if (candidate.compare(baseName, Qt::CaseInsensitive) == 0) {
+            loadPok(path);
+            return true;
+        }
+        if (fallbackPath.isEmpty() && !gameName.isEmpty()
+            && candidate.compare(gameName, Qt::CaseInsensitive) == 0)
+            fallbackPath = path;
+        return false;
     };
     QStringList folders;
     // Qt can't tell a device folder document's parent; Android storage ids are paths
@@ -343,22 +355,20 @@ void PokeModel::discover()
 #ifdef Q_OS_ANDROID
         if (ContentUri::isContent(folder)) {
             for (const auto &document : AndroidIntegration::listFolder(folder)) {
-                if (!document.directory && matches(QFileInfo(document.name))) {
-                    loadPok(document.path);
+                if (!document.directory && findMatch(QFileInfo(document.name), document.path))
                     return;
-                }
             }
             continue;
         }
 #endif
         const auto files = QDir(folder).entryInfoList(QDir::Files | QDir::Readable, QDir::Name);
         for (const auto &file : files) {
-            if (matches(file)) {
-                loadPok(file.absoluteFilePath());
+            if (findMatch(file, file.absoluteFilePath()))
                 return;
-            }
         }
     }
+    if (!fallbackPath.isEmpty())
+        loadPok(fallbackPath);
 }
 bool PokeModel::loadPok(const QString &path)
 {

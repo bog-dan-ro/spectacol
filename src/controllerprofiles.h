@@ -72,5 +72,6 @@ private:
     QJsonObject m_games;
     QString m_gameName;
     QString m_gameKey;
+    QString m_legacyGameKey;
     QString m_error;
 };

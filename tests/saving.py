@@ -212,13 +212,23 @@ def main():
         assert (blocked / "keep").read_bytes() == b"existing data"
         assert (data / "Snapshots/FIX.szx").read_bytes().startswith(b"ZXST")
 
-        run("quick-save", ["click:50:24", "Down", "Return"], initial)
+        quick_save = ["click:50:24", "Down", "Return"]
+        stamp = r"\d{4}-\d{2}-\d{2}_\d{2}_\d{2}_\d{2}_\d{3}"
+        run("quick-save", quick_save, initial)
         quick = list((data / "Snapshots/basic").glob("*.szx"))
         assert len(quick) == 1 and ":" not in quick[0].name
-        os.utime(quick[0], (1, 1))  # Root Save As file is now newer than the per-game file.
+        run("quick-save-reloaded", quick_save, quick[0])
+        resaved = list((data / "Snapshots/basic").glob("*.szx"))
+        assert len(resaved) == 2, resaved
+        assert all(re.fullmatch(rf"basic\.{stamp}\.szx", path.name) for path in resaved), resaved
+        for path in resaved:
+            os.utime(path, (1, 1))  # Root Save As file is newer than the per-game snapshots.
         run("quick-load-as", ["click:50:24", "Down", "Down", "Return", "wait", "wait",
                               "click:50:24", "Down", "Return"], initial)
         assert len(list((data / "Snapshots/FIX").glob("*.szx"))) == 1
+        run("quick-save-from-tape-export", quick_save, tape)
+        tape_snapshots = list((data / "Snapshots/b_a_d_").glob("*.szx"))
+        assert len(tape_snapshots) == 1 and re.fullmatch(rf"b_a_d_\.{stamp}\.szx", tape_snapshots[0].name)
 
         # Stop with an unavailable recording folder, repair it, then retry the
         # pending recording. No re-recording is started between the attempts.
@@ -235,9 +245,9 @@ def main():
             raise AssertionError("The recording write never failed")
 
         run("recording-retry", start_record + ["wait"] * 3 + stop_record + ["wait"] * 8 + stop_record,
-            initial, repair=repair_recordings)
+            quick[0], repair=repair_recordings)
         files = list(recordings.glob("*.rzx"))
-        assert len(files) == 1 and ":" not in files[0].name, files
+        assert len(files) == 1 and re.fullmatch(rf"basic\.{stamp}\.rzx", files[0].name), files
         raw = files[0].read_bytes()
         assert raw.startswith(b"RZX!")
         pos, frames = 10, 0

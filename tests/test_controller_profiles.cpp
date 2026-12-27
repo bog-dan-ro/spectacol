@@ -18,6 +18,7 @@
 #include "controllerprofiles.h"
 #include "controllerinput.h"
 
+#include <QCryptographicHash>
 #include <QFile>
 #include <QGamepadManager>
 #include <QJsonDocument>
@@ -96,11 +97,44 @@ private slots:
         QVERIFY(profiles.assignGame(u"Keys"_s));
         profiles.setGame(u"Dizzy.5.2026-11-03_15_26_35_123"_s);
         QCOMPARE(profiles.gameProfile(), u"Keys"_s);
+        profiles.setGame(u"Dizzy.5_2026-11-03_15_26_35_123.2026-11-04_15_26_35_123.szx"_s);
+        QCOMPARE(profiles.gameName(), u"Dizzy.5"_s);
+        QCOMPARE(profiles.gameProfile(), u"Keys"_s);
         QVERIFY(profiles.rememberGame(u"Before the boss"_s, u"Keys"_s));
         QCOMPARE(profiles.gameName(), u"Dizzy.5"_s); // Save As does not replace the current game
         ControllerProfiles restarted;
         restarted.setGame(u"Before the boss"_s);
         QCOMPARE(restarted.gameProfile(), u"Keys"_s);
+        const auto title = u"Dizzy.5.2026-11-03_15_26_35_123-special"_s;
+        restarted.setGame(title + u".2026-11-04_15_26_35_123.szx"_s);
+        QCOMPARE(restarted.gameName(), title);
+    }
+    void legacySnapshotAlias()
+    {
+        ControllerProfiles profiles;
+        QVERIFY(profiles.save(u"Keys"_s, mapping()));
+        const auto legacyTitle = u"Dizzy.5.2026-11-03_15_26_35_123"_s;
+        const auto stackedTitle = legacyTitle + u".2026-11-04_15_26_35_123"_s;
+        const auto legacyKey =
+                QString::fromLatin1(QCryptographicHash::hash(legacyTitle.toCaseFolded().toUtf8(),
+                                                             QCryptographicHash::Sha256)
+                                            .toHex());
+        QSettings settings;
+        const auto documentKey = u"ControllerProfiles/document"_s;
+        auto document = QJsonDocument::fromJson(settings.value(documentKey).toByteArray()).object();
+        document.insert(u"games"_s, QJsonObject{ { legacyKey, u"Keys"_s } });
+        settings.setValue(documentKey, QJsonDocument(document).toJson());
+        settings.sync();
+
+        ControllerProfiles restarted;
+        restarted.setGame(stackedTitle);
+        QCOMPARE(restarted.gameName(), u"Dizzy.5"_s);
+        QCOMPARE(restarted.gameProfile(), u"Keys"_s);
+        QVERIFY(restarted.assignGame(QString{}));
+        QVERIFY(restarted.gameProfile().isEmpty());
+        ControllerProfiles cleared;
+        cleared.setGame(stackedTitle);
+        QVERIFY(cleared.gameProfile().isEmpty());
     }
     void portableRoundTripAndConflicts()
     {

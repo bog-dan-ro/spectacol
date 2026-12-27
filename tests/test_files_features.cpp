@@ -120,6 +120,23 @@ private slots:
         core.writeLock()->selectMachine("128k");
         QVERIFY(!model.setActive(0, true));
     }
+    void timestampedTrainerDiscovery()
+    {
+        auto core = zxkit::makeShared<zxkit::Emulator>();
+        PokeModel model(core);
+        const auto stem = u"Dizzy.5_2026-11-03_15_26_35_123.2026-11-04_15_26_35_123"_s;
+        const auto game = write(u"snapshots/"_s + stem + u".szx"_s, "snapshot");
+        const auto adjacent = write(u"snapshots/Dizzy.5.pok"_s, "NGame\nZ 8 36864 77 0\nY\n");
+        const auto exact =
+                write(u"trainers/"_s + stem + u".pok"_s, "NSnapshot\nZ 8 36864 88 0\nY\n");
+
+        model.setPokesFolder(QFileInfo(exact).absolutePath());
+        model.gameLoaded(game);
+        QCOMPARE(model.sourcePath(), exact);
+        QVERIFY(QFile::remove(exact));
+        model.gameLoaded(game);
+        QCOMPARE(model.sourcePath(), adjacent);
+    }
     void romPersistenceAndMachineScope()
     {
         RomOverrides model;

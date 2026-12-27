@@ -17,6 +17,7 @@
 
 #include "controllerprofiles.h"
 #include "controllerinput.h"
+#include "medianame.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -25,10 +26,12 @@
 #include <QGamepadManager>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
-#include <QRegularExpression>
+#include <QStringList>
 #include <cmath>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -61,17 +64,29 @@ bool validButton(int button)
             || button == G::ButtonR3;
 }
 
-QString gameTitle(QString title)
+QString stripMediaExtensions(QString title)
 {
-    static const QRegularExpression timestamp(
-            u"\\.\\d{4}-\\d{2}-\\d{2}_\\d{2}_\\d{2}_\\d{2}_\\d{3}$"_s);
-    title.remove(timestamp);
-    while (QStringList{ u"tap"_s, u"tzx"_s, u"pzx"_s, u"csw"_s, u"sna"_s, u"szx"_s, u"z80"_s,
-                        u"nex"_s, u"rzx"_s, u"zip"_s }
-                   .contains(QFileInfo(title).suffix().toLower()))
+    static const QStringList extensions{ u"tap"_s, u"tzx"_s, u"pzx"_s, u"csw"_s, u"sna"_s,
+                                         u"szx"_s, u"z80"_s, u"nex"_s, u"rzx"_s, u"zip"_s };
+    while (extensions.contains(QFileInfo(title).suffix().toLower()))
         title = QFileInfo(title).completeBaseName();
-    return title.trimmed();
+    return title;
 }
+
+QString gameTitle(const QString &title)
+{
+    auto stem = stripMediaExtensions(title.trimmed());
+    return stripMediaExtensions(stripSaveTimestamps(std::move(stem))).trimmed();
+}
+
+QString legacyGameTitle(QString title)
+{
+    // Stored associations contain only the hash of the old title.
+    static const QRegularExpression timestamp(uR"(\.\d{4}-\d{2}-\d{2}_\d{2}_\d{2}_\d{2}_\d{3}$)"_s);
+    title.remove(timestamp);
+    return stripMediaExtensions(std::move(title)).trimmed();
+}
+
 QString gameKey(const QString &title)
 {
     return title.isEmpty()
@@ -167,14 +182,19 @@ QStringList ControllerProfiles::names() const
 
 void ControllerProfiles::setGame(const QString &title)
 {
+    const auto legacyTitle = legacyGameTitle(title);
     m_gameName = gameTitle(title);
+    if (m_gameName.isEmpty())
+        m_gameName = legacyTitle;
     m_gameKey = gameKey(m_gameName);
+    m_legacyGameKey = legacyTitle == m_gameName ? QString{} : gameKey(legacyTitle);
     emit gameChanged();
 }
 
 bool ControllerProfiles::rememberGame(const QString &title, const QString &profile)
 {
-    const auto key = gameKey(gameTitle(title));
+    const auto normalizedTitle = gameTitle(title);
+    const auto key = gameKey(normalizedTitle.isEmpty() ? legacyGameTitle(title) : normalizedTitle);
     if (key.isEmpty() || !m_profiles.contains(profile))
         return fail(tr("Invalid game or profile"));
     if (m_games.value(key).toString() == profile)
@@ -186,7 +206,8 @@ bool ControllerProfiles::rememberGame(const QString &title, const QString &profi
 
 QString ControllerProfiles::gameProfile() const
 {
-    return m_games.value(m_gameKey).toString();
+    const auto profile = m_games.value(m_gameKey).toString();
+    return profile.isEmpty() ? m_games.value(m_legacyGameKey).toString() : profile;
 }
 QVariantMap ControllerProfiles::mapping(const QString &name) const
 {
@@ -271,6 +292,8 @@ bool ControllerProfiles::assignGame(const QString &name)
     if (!hasGame() || (!name.isEmpty() && !m_profiles.contains(name)))
         return fail(tr("Load a game and choose an existing profile first"));
     auto games = m_games;
+    if (!m_legacyGameKey.isEmpty())
+        games.remove(m_legacyGameKey);
     if (name.isEmpty())
         games.remove(m_gameKey);
     else

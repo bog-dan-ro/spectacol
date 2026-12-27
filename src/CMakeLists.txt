@@ -197,6 +197,7 @@ qt_add_qml_module(spectacol
         graphicsbackend.cpp graphicsbackend.h
         graphicssettings.cpp graphicssettings.h
         machineregistry.h
+        medianame.h
         nextsdcard.h nextsdcard.cpp
         nextuarthooks.cpp nextuarthooks.h
         pokefindermodel.cpp pokefindermodel.h
